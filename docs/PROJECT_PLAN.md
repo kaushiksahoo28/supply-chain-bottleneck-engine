@@ -74,10 +74,12 @@ A milestone closes only when every item in its gate passes and the owner approve
 
 | Deliverable | Content |
 |---|---|
-| `sql/01_schema.sql` | `fact_order_item` plus `dim_date`, `dim_customer`, `dim_product`, `dim_geography`, `dim_shipping_mode`, `dim_order_status` |
+| `sql/01_schema.sql` | `fact_order_items` plus `dim_date`, `dim_customer`, `dim_product`, `dim_order_destination`, `dim_shipping_mode` |
 | `src/03_load_mysql.py` | Repeatable load from the cleaned CSV |
 | `sql/02_bottleneck_views.sql` | Late rate, delay days and exposed value by mode, region, product and month |
-| `tests/test_warehouse.py` | Reconciliation checks |
+| `tests/test_mysql.py` | Reconciliation checks |
+
+**Status: built, all gate checks pass.**
 
 The fact table has one row per order item. Late rates are counted per distinct order, so
 multi-item orders are not over-weighted. Sales and profit are summed per item.
