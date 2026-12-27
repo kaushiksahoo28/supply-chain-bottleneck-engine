@@ -261,7 +261,7 @@ def model_chart(data: dict) -> None:
     features = (importance["model"] == "hist_gradient_boosting").sum()
     fig, axes = new_figure(
         "A simple rule matches the complex models",
-        f"Gradient boosting uses {features} features and adds only {gain:.3f} ROC-AUC over a rule "
+        f"On test data, gradient boosting ({features} features) adds only {gain:.3f} ROC-AUC over a rule "
         "that needs just the shipping mode and order time.",
         5.2,
         (1, 3),
@@ -289,7 +289,7 @@ def model_chart(data: dict) -> None:
     finish(
         fig, "04_model_comparison.png",
         f"{metrics['n_orders'].iloc[0]:,} test orders, July 2017 to January 2018. Blue marks "
-        "the recommended model.",
+        "the recommended model, which was chosen on earlier validation data.",
     )
 
 

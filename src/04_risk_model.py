@@ -2,11 +2,12 @@
 
 Goal: score the chance that an order ships late, using only information known when the
 order is placed. Success criterion: a more complex model is recommended only if it
-beats a simpler one by at least Config.min_auc_gain ROC-AUC on the test period, with a
-95% bootstrap interval above zero.
+beats a simpler one by at least Config.min_auc_gain ROC-AUC on the validation period, with
+a 95% bootstrap interval above zero. The test period plays no part in the choice. It is used
+only afterwards, to report final scores.
 
-Writes outputs/summary/model_metrics.csv, outputs/summary/feature_importance.csv and
-docs/milestone3_modeling_summary.md.
+Writes model_validation.csv, model_metrics.csv and feature_importance.csv in
+outputs/summary/, and docs/milestone3_modeling_summary.md.
 
 Usage: python src/04_risk_model.py
 """
@@ -32,6 +33,7 @@ from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 CLEAN_PATH = ROOT / "data" / "processed" / "orders_clean.csv"
+VALIDATION_PATH = ROOT / "outputs" / "summary" / "model_validation.csv"
 METRICS_PATH = ROOT / "outputs" / "summary" / "model_metrics.csv"
 IMPORTANCE_PATH = ROOT / "outputs" / "summary" / "feature_importance.csv"
 REPORT_PATH = ROOT / "docs" / "milestone3_modeling_summary.md"
@@ -231,22 +233,17 @@ def tune(build, grid: list[dict], splits: dict) -> dict:
     return max(grid, key=score)
 
 
-def fit_models(splits: dict) -> tuple[dict, dict]:
-    """Tune on validation, then refit every model on train + validation."""
-    params = {
-        "logistic_regression": tune(logistic_model, LOGISTIC_GRID, splits),
-        "hist_gradient_boosting": tune(boosting_model, BOOSTING_GRID, splits),
-    }
+def fit_models(params: dict, history: pd.DataFrame) -> dict:
+    """Fit every model on the given orders."""
     models = {
         "shipping_mode_only": RateTable(["shipping_mode"]),
         "mode_plus_noon_cutoff": RateTable(["shipping_mode", "same_day_after_noon"]),
         "logistic_regression": logistic_model(**params["logistic_regression"]),
         "hist_gradient_boosting": boosting_model(**params["hist_gradient_boosting"]),
     }
-    history = pd.concat([splits["train"], splits["validation"]])
     for model in models.values():
         model.fit(history[FEATURES], history["is_late"])
-    return models, params
+    return models
 
 
 def calibration_error(y: np.ndarray, p: np.ndarray, bins: int = 10) -> float:
@@ -284,15 +281,13 @@ def bootstrap_auc(y: np.ndarray, scores: dict[str, np.ndarray]) -> pd.DataFrame:
     return pd.DataFrame(rounds)
 
 
-def evaluate(models: dict, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return the metrics table and the overall bootstrap ROC-AUC samples."""
-    rows, overall_samples = [], None
+def evaluate(models: dict, test: pd.DataFrame) -> pd.DataFrame:
+    """Final test scores of the refitted models."""
+    rows = []
     for segment, frame in test_segments(test).items():
         y = frame["is_late"].to_numpy()
         scores = {m: late_probability(model, frame) for m, model in models.items()}
         samples = bootstrap_auc(y, scores)
-        if segment == "overall":
-            overall_samples = samples
         for name, p in scores.items():
             predicted = (p >= CONFIG.threshold).astype(int)
             precision, recall, f1, _ = precision_recall_fscore_support(
@@ -327,12 +322,11 @@ def evaluate(models: dict, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
                     "tp": tp,
                 }
             )
-    return pd.DataFrame(rows), overall_samples
+    return pd.DataFrame(rows)
 
 
-def compare_models(metrics: pd.DataFrame, samples: pd.DataFrame) -> tuple[str, list]:
+def compare_models(auc: dict[str, float], samples: pd.DataFrame) -> tuple[str, list]:
     """Move to a more complex model only when it clearly beats the current choice."""
-    auc = metrics[metrics["segment"] == "overall"].set_index("model")["roc_auc"]
     names = list(MODEL_LABELS)
     choice, steps = names[0], []
     for challenger in names[1:]:
@@ -344,11 +338,50 @@ def compare_models(metrics: pd.DataFrame, samples: pd.DataFrame) -> tuple[str, l
             "low": gain.quantile(0.025),
             "high": gain.quantile(0.975),
         }
-        step["accepted"] = step["gain"] >= CONFIG.min_auc_gain and step["low"] > 0
+        step["accepted"] = bool(step["gain"] >= CONFIG.min_auc_gain and step["low"] > 0)
         steps.append(step)
         if step["accepted"]:
             choice = challenger
     return choice, steps
+
+
+def select_model(splits: dict) -> tuple[str, dict, pd.DataFrame]:
+    """Tune and choose a model: fit on train only, compare on validation only.
+
+    Returns the chosen model, the tuned settings and the validation comparison.
+    """
+    train, validation = splits["train"], splits["validation"]
+    params = {
+        "logistic_regression": tune(logistic_model, LOGISTIC_GRID, splits),
+        "hist_gradient_boosting": tune(boosting_model, BOOSTING_GRID, splits),
+    }
+    models = fit_models(params, train)
+    y = validation["is_late"].to_numpy()
+    scores = {m: late_probability(model, validation) for m, model in models.items()}
+    samples = bootstrap_auc(y, scores)
+    auc = {m: roc_auc_score(y, p) for m, p in scores.items()}
+    choice, steps = compare_models(auc, samples)
+
+    by_challenger = {s["challenger"]: s for s in steps}
+    rows = []
+    for name in MODEL_LABELS:
+        step = by_challenger.get(name, {})
+        rows.append(
+            {
+                "model": name,
+                "n_orders": len(y),
+                "roc_auc": auc[name],
+                "roc_auc_low": samples[name].quantile(0.025),
+                "roc_auc_high": samples[name].quantile(0.975),
+                "compared_with": step.get("current", ""),
+                "auc_gain": step.get("gain"),
+                "auc_gain_low": step.get("low"),
+                "auc_gain_high": step.get("high"),
+                "accepted": step.get("accepted", ""),
+                "chosen": name == choice,
+            }
+        )
+    return choice, params, pd.DataFrame(rows)
 
 
 def importance_table(models: dict, test: pd.DataFrame) -> pd.DataFrame:
@@ -400,7 +433,7 @@ def build_report(
     importance: pd.DataFrame,
     params: dict,
     choice: str,
-    steps: list[dict],
+    validation: pd.DataFrame,
     models: dict,
 ) -> str:
     overall = metrics[metrics["segment"] == "overall"].set_index("model")
@@ -416,19 +449,39 @@ def build_report(
         "",
         "## Recommendation",
         "",
-        f"**Use: {MODEL_LABELS[choice]}.** It scores {overall.loc[choice, 'roc_auc']:.4f} "
-        "ROC-AUC on the test period. A more complex model is chosen only if it adds at "
-        f"least {CONFIG.min_auc_gain:.2f} ROC-AUC and the 95% interval of the gain is "
-        "above zero.",
+        f"**Use: {MODEL_LABELS[choice]}.** It was chosen on the validation period and scores "
+        f"{overall.loc[choice, 'roc_auc']:.4f} ROC-AUC on the test period.",
         "",
-        "| Challenger | Compared with | ROC-AUC gain (95% interval) | Accepted |",
-        "|---|---|---|---|",
+        "## How the model was chosen",
+        "",
+        "1. Every model was fitted on the training period only.",
+        "2. The models were compared on the validation period, simplest first. A more complex "
+        f"model is chosen only if it adds at least {CONFIG.min_auc_gain:.2f} ROC-AUC and the "
+        "95% bootstrap interval of the gain is above zero.",
+        "3. Every model was then refitted on train + validation and scored on the test period. "
+        "The test period had no part in the choice. `tests/test_modeling.py` flips every test "
+        "label and checks that the same model is chosen.",
+        "",
+        f"Validation comparison ({validation['n_orders'].iloc[0]:,} orders):",
+        "",
+        "| Model | Validation ROC-AUC (95% interval) | Compared with "
+        "| ROC-AUC gain (95% interval) | Accepted |",
+        "|---|---|---|---|---|",
         *[
-            f"| {MODEL_LABELS[s['challenger']]} | {MODEL_LABELS[s['current']]} "
-            f"| {s['gain']:+.4f} ({s['low']:+.4f} to {s['high']:+.4f}) "
-            f"| {'Yes' if s['accepted'] else 'No'} |"
-            for s in steps
+            f"| {MODEL_LABELS[r.model]} | {r.roc_auc:.4f} ({r.roc_auc_low:.4f} to "
+            f"{r.roc_auc_high:.4f}) | "
+            + (
+                f"{MODEL_LABELS[r.compared_with]} | {r.auc_gain:+.4f} "
+                f"({r.auc_gain_low:+.4f} to {r.auc_gain_high:+.4f}) "
+                f"| {'Yes' if r.accepted else 'No'} |"
+                if r.compared_with
+                else "Starting point | | |"
+            )
+            for r in validation.itertuples()
         ],
+        "",
+        "Logistic regression and gradient boosting also had their settings tuned on this "
+        "period, which slightly favors them.",
         "",
         "## Data and split",
         "",
@@ -442,9 +495,6 @@ def build_report(
             f"| {f['item_count'].mean():.2f} |"
             for name, f in splits.items()
         ],
-        "",
-        "Settings were tuned on the validation period, and models were then refitted on "
-        "train + validation. The test period was not used for tuning.",
         "",
         "Chosen settings: "
         + "; ".join(
@@ -469,8 +519,11 @@ def build_report(
         "",
         "## Test results",
         "",
+        "Final scores after refitting on train + validation. They describe the models and did "
+        "not affect the choice.",
+        "",
         f"Precision, recall and F1 use a {CONFIG.threshold} threshold. ROC-AUC is the "
-        "deciding metric because it does not depend on a threshold. Brackets show 95% "
+        "main metric because it does not depend on a threshold. Brackets show 95% "
         "bootstrap intervals.",
     ]
     for segment, label in SEGMENT_LABELS.items():
@@ -601,22 +654,25 @@ def build_report(
 
 def main() -> None:
     splits = split_orders(build_orders(load_items()))
-    models, params = fit_models(splits)
-    metrics, samples = evaluate(models, splits["test"])
-    choice, steps = compare_models(metrics, samples)
+    choice, params, validation = select_model(splits)
+
+    # The choice is final from here on. Only now is the test period used.
+    models = fit_models(params, pd.concat([splits["train"], splits["validation"]]))
+    metrics = evaluate(models, splits["test"])
     importance = importance_table(models, splits["test"])
 
     METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    validation.round(6).to_csv(VALIDATION_PATH, index=False)
     metrics.round(6).to_csv(METRICS_PATH, index=False)
     importance.round(6).to_csv(IMPORTANCE_PATH, index=False)
-    report = build_report(splits, metrics, importance, params, choice, steps, models)
+    report = build_report(splits, metrics, importance, params, choice, validation, models)
     REPORT_PATH.write_text(report, encoding="utf-8")
 
     shown = ["model", "segment", "roc_auc", "pr_auc", "pr_auc_ties_averaged", "f1",
              "precision", "recall", "brier"]
     print(metrics[shown].round(4).to_string(index=False))
     print(f"\nRecommended: {MODEL_LABELS[choice]}")
-    for path in (METRICS_PATH, IMPORTANCE_PATH, REPORT_PATH):
+    for path in (VALIDATION_PATH, METRICS_PATH, IMPORTANCE_PATH, REPORT_PATH):
         print(f"Wrote {path.relative_to(ROOT).as_posix()}")
 
 

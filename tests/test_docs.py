@@ -154,6 +154,7 @@ def test_readme_findings(modes):
     trend = pd.read_csv(SUMMARY / "monthly_late_trend.csv").set_index("order_month")
     hours = pd.read_csv(SUMMARY / "same_day_by_order_hour.csv")
     metrics = pd.read_csv(SUMMARY / "model_metrics.csv")
+    validation = pd.read_csv(SUMMARY / "model_validation.csv").set_index("model")
     auc = metrics[metrics["segment"] == "overall"].set_index("model")["roc_auc"]
     scenarios = pd.read_csv(SUMMARY / "simulation_scenarios.csv").set_index("scenario")
     expected = [
@@ -164,6 +165,7 @@ def test_readme_findings(modes):
         f"to {trend.loc['2017-10', 'items_per_order']:.2f} in October",
         f"All {hours.loc[hours['order_hour'] < 12, 'shipped_orders'].sum():,} orders",
         f"all {hours.loc[hours['order_hour'] >= 12, 'shipped_orders'].sum():,} placed",
+        f"added only {validation.loc['hist_gradient_boosting', 'auc_gain']:.3f} ROC-AUC",
         f"{auc['mode_plus_noon_cutoff']:.3f} against {auc['hist_gradient_boosting']:.3f}",
         f"to {scenarios.loc['C', 'projected_late_rate_pct']:.2f}%",
     ]

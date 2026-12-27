@@ -239,10 +239,9 @@ def memo_figures() -> dict[str, str]:
     region_p_value = chi2_contingency(
         np.column_stack([regions["late_orders"], on_time])
     ).pvalue
-    boosting_gain = (
-        test.loc["hist_gradient_boosting", "roc_auc"]
-        - test.loc["mode_plus_noon_cutoff", "roc_auc"]
-    )
+    validation = read(SUMMARY / "model_validation.csv").set_index("model")
+    boosting = validation.loc["hist_gradient_boosting"]
+    assert boosting["compared_with"] == "mode_plus_noon_cutoff"
 
     def millions(value):
         return f"{value / 1e6:.2f}M"
@@ -264,7 +263,8 @@ def memo_figures() -> dict[str, str]:
         "items per order, Oct 2017": f"{trend.loc['2017-10', 'items_per_order']:.2f}",
         "test orders": f"{test['n_orders'].iloc[0]:,}",
         "region p-value": f"p = {region_p_value:.2f}",
-        "boosting gain": f"{boosting_gain:.3f}\nROC-AUC",
+        "validation orders": f"{boosting['n_orders']:,} validation orders",
+        "boosting gain": f"added only {boosting['auc_gain']:.3f} ROC-AUC",
     }
     for mode, row in modes.iterrows():
         figures[f"{mode} row"] = (

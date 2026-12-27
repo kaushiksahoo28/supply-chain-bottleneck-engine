@@ -41,7 +41,7 @@ improvement.
 | **Same Day lateness comes from date counting** | Every order ships exactly 12 hours after it is placed. All 1,759 orders placed before 12:00 ship the same day and count as on time; all 1,648 placed from 12:00 ship the next day and count as late |
 | **Geography is not the cause** | Regional late rates run from 52.6% to 60.0%, consistent with chance (p = 0.10) |
 | **Orders shrank in October 2017, but the late rate barely moved** | Items per order fell from 3.01 in September to 1.07 in October |
-| **A simple rule matches gradient boosting** | ROC-AUC of 0.777 against 0.781, a gap within the margin of error |
+| **A simple rule matches gradient boosting** | On validation data, gradient boosting added only 0.002 ROC-AUC, within the margin of error. Final test scores: 0.777 against 0.781 |
 
 Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. This is value
 attached to orders that shipped late, not proven lost revenue.
@@ -60,6 +60,7 @@ attached to orders that shipped late, not proven lost revenue.
 
 ![Four risk models compared on ROC-AUC, PR-AUC and Brier score](outputs/charts/04_model_comparison.png)
 
+The model was chosen on validation data, and the test data was used once, for the final scores.
 The recommended rule uses only the shipping mode and, for Same Day, whether the order was placed
 before noon. The noon split follows from the fixed 12-hour shipping time, not from a dispatch
 cutoff. Within Second Class and Standard Class, gradient boosting scores 0.50 and 0.51,

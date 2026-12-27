@@ -87,7 +87,8 @@ Source: `vw_bottleneck_by_shipping_mode`, saved as
 | Exclusions | Canceled orders |
 
 **Recommended risk score:** the late rate of the order's shipping mode in the training period,
-with Same Day split at noon. On the test period it scores 0.777 ROC-AUC. Method and results
+with Same Day split at noon. It was chosen on the validation period and scores 0.777 ROC-AUC on the
+test period. Method and results
 are in [milestone3_modeling_summary.md](milestone3_modeling_summary.md).
 
 **Caveat:** the cutoff is a result of counting calendar days, not evidence of a dispatch cutoff.

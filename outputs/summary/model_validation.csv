@@ -1,0 +1,5 @@
+model,n_orders,roc_auc,roc_auc_low,roc_auc_high,compared_with,auc_gain,auc_gain_low,auc_gain_high,accepted,chosen
+shipping_mode_only,9876,0.738443,0.730984,0.745645,,,,,,False
+mode_plus_noon_cutoff,9876,0.770057,0.762482,0.776404,shipping_mode_only,0.031614,0.028158,0.034813,True,True
+logistic_regression,9876,0.773158,0.7647,0.782305,mode_plus_noon_cutoff,0.003101,-0.002016,0.008967,False,False
+hist_gradient_boosting,9876,0.772364,0.763139,0.780647,mode_plus_noon_cutoff,0.002307,-0.003054,0.007493,False,False

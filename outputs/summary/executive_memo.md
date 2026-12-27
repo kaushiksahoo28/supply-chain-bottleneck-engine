@@ -47,7 +47,9 @@ September 2017 to 140 in January 2018. The cause is unknown.
 ## Flagging risky orders: use the simple rule
 
 We tested four ways to predict late shipping using only what is known when an order is placed.
-The test covered 13,071 orders from July 2017 onward.
+We fitted them on orders from 2015 and 2016 and chose between them on 9,876 validation orders from
+January to June 2017. We then refitted them on both periods. The 13,071 orders from July 2017 onward
+were used only once, for the final scores below.
 
 | Model | ROC-AUC | PR-AUC (ties averaged) | Brier score (lower is better) |
 |---|---|---|---|
@@ -56,10 +58,10 @@ The test covered 13,071 orders from July 2017 onward.
 | Logistic regression | 0.778 | 0.859 | 0.174 |
 | Gradient boosting | 0.781 | 0.861 | 0.174 |
 
-We recommend the **shipping mode + noon cutoff rule**. Gradient boosting adds only 0.004
-ROC-AUC, which is within the margin of error. Within Second Class and Standard Class it
-scores 0.50 and 0.51, close to guessing. The simple rule is as accurate and easier to explain
-and run. Its noon split relies on the fixed 12-hour shipping time described above.
+We recommend the **shipping mode + noon cutoff rule**. On the validation orders, gradient boosting
+added only 0.002 ROC-AUC, which is within the margin of error. Within Second Class and Standard
+Class it scores 0.50 and 0.51 on the test orders, close to guessing. The simple rule is about as
+accurate, and it is easier to explain and run. Its noon split relies on the fixed 12-hour shipping time described above.
 
 ## What resetting promises would do
 
