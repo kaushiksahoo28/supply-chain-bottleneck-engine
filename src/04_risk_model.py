@@ -463,7 +463,9 @@ def build_report(
         "- Scheduled days are left out because each shipping mode has exactly one value.",
         "- `profit_margin` assumes that the product cost is known when the order is placed.",
         "- `same_day_after_noon` came from the training period: Same Day orders placed "
-        "before noon were on time, and those placed from noon were late.",
+        "before noon were on time, and those placed from noon were late. Every Same Day order "
+        "ships exactly 12 hours after it is placed, so from noon it ships on the next calendar "
+        "day, which counts as late.",
         "",
         "## Test results",
         "",
@@ -585,8 +587,12 @@ def build_report(
         "",
         "- Future cancellations are unknown when an order is scored. The model estimates "
         "late risk for orders that do ship.",
-        "- The noon cutoff is exact in this data. Confirm it against the real dispatch "
-        "process before relying on it.",
+        "- The noon cutoff is a result of counting calendar days, not evidence of a dispatch "
+        "cutoff.",
+        "- Shipping times are unusually regular: exactly 12 hours for Same Day, 48 hours for "
+        "First Class, and 2, 3, 4, 5 or 6 whole days in almost equal shares for Second and "
+        "Standard Class. The data may be simulated or simplified, so test the model on real "
+        "shipment timestamps before relying on it.",
         "- Telling late orders from on-time ones within Second Class or Standard Class "
         "would need other data, such as carrier, warehouse or stock information.",
     ]

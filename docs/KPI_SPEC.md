@@ -79,6 +79,7 @@ Source: `vw_bottleneck_by_shipping_mode`, saved as
 | Definition | A Same Day order placed at or after 12:00 is predicted late. One placed before 12:00 is predicted on time. |
 | Formula | `shipping_mode = 'Same Day' AND order hour >= 12` |
 | Grain | Order |
+| Why it works | Every Same Day order ships exactly 12 hours after it is placed. From noon, that falls on the next calendar day, which counts as late. |
 | Evidence | 1,759 orders before noon, 0% late; 1,648 orders from noon, 100% late |
 | Source | `outputs/summary/same_day_by_order_hour.csv`, built from the cleaned CSV because the warehouse stores dates without times |
 | Exclusions | Canceled orders |
@@ -87,8 +88,9 @@ Source: `vw_bottleneck_by_shipping_mode`, saved as
 with Same Day split at noon. On the test period it scores 0.777 ROC-AUC. Method and results
 are in [milestone3_modeling_summary.md](milestone3_modeling_summary.md).
 
-**Caveat:** the pattern is unusually exact and may be specific to this dataset. Confirm it
-against the real dispatch process before using it.
+**Caveat:** the cutoff is a result of counting calendar days, not evidence of a dispatch cutoff.
+The fixed 12-hour time suggests simulated or simplified data, so test the rule on real shipment
+timestamps before using it.
 
 ## Scenario A–D: SLA exposure reduction
 

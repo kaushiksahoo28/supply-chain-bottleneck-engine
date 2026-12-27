@@ -1,0 +1,40 @@
+table dim_order_destination
+	lineageTag: d3dfc975-2201-5b55-a87c-c8797180d043
+
+	column destination_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 68427739-6824-5329-b0d6-b44bde295e84
+		summarizeBy: none
+		sourceColumn: destination_key
+
+	column market
+		dataType: string
+		lineageTag: 7d258132-ea57-57d1-9f21-558197fea36f
+		summarizeBy: none
+		sourceColumn: market
+
+	column order_region
+		dataType: string
+		lineageTag: 107e69dd-303c-539b-a023-f93885a1ed28
+		summarizeBy: none
+		sourceColumn: order_region
+
+	column order_country
+		dataType: string
+		lineageTag: 31a188fb-ad20-58f7-8caf-b61be4095bd0
+		summarizeBy: none
+		sourceColumn: order_country
+
+	partition dim_order_destination = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "data\processed\powerbi\dim_order_destination.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"destination_key", "market", "order_region", "order_country"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"destination_key", Int64.Type}, {"market", type text}, {"order_region", type text}, {"order_country", type text}}, "en-US")
+				in
+				    Typed
+

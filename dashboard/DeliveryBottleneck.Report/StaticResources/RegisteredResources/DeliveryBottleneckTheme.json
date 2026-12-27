@@ -1,0 +1,20 @@
+{
+  "name": "Delivery Bottleneck",
+  "dataColors": [
+    "#257DE0",
+    "#F47230",
+    "#B8B8B8",
+    "#1B5FAD",
+    "#F9B08A",
+    "#5C6B7A"
+  ],
+  "good": "#2E8B57",
+  "neutral": "#B8B8B8",
+  "bad": "#F47230",
+  "maximum": "#F47230",
+  "center": "#FCE3D6",
+  "minimum": "#FFFFFF",
+  "background": "#FFFFFF",
+  "foreground": "#191919",
+  "tableAccent": "#257DE0"
+}

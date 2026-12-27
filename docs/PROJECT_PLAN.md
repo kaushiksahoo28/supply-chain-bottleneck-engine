@@ -39,7 +39,7 @@ the bottleneck is the delivery promise for each mode, not geography. Milestone 2
 | Warehouse | MySQL 8 star schema, credentials in a git-ignored `.env` |
 | Testing | pytest |
 | Charts | Matplotlib |
-| BI | Power BI–ready CSV exports |
+| BI | Power BI project fed by CSV exports |
 
 - **No PII in exports, charts or docs.** Exports identify customers only by a
   generated `customer_key`.
@@ -126,7 +126,9 @@ The data has no shipping costs, so scenarios show exposure removed, not net savi
 | `src/07_export_powerbi.py` → `data/processed/powerbi/` | Star-schema CSVs for Power BI (git-ignored) |
 | `src/07_export_powerbi.py` → `outputs/summary/` | Small aggregated CSVs, tracked by git |
 | `outputs/summary/executive_memo.md` | Findings, recommendation, scenarios and next steps |
+| `dashboard/` | Three-page Power BI project built on the CSV exports, with screenshots |
 | `tests/test_exports.py` | PII, completeness, reconciliation and memo checks |
+| `tests/test_dashboard.py` | Dashboard fields, PII and data-cache checks |
 
 **Gate**
 - An automated scan finds no PII columns in any export.

@@ -176,9 +176,9 @@ def noon_cutoff_chart(data: dict) -> None:
     late = hours["late_rate_pct"]
     before, after = hours[hours["order_hour"] < 12], hours[hours["order_hour"] >= 12]
     fig, ax = new_figure(
-        "Same Day delivery depends entirely on ordering before noon",
-        f"{100 - before['late_rate_pct'].max():.0f}% of orders placed before 12:00 arrived "
-        f"on time. {after['late_rate_pct'].min():.0f}% of orders placed from 12:00 were late.",
+        "Same Day orders placed from noon count as late",
+        "Every order ships exactly 12 hours after it is placed, so from 12:00 it ships on the "
+        "next calendar day.",
         5.4,
     )
     ax.bar(hours["order_hour"], 100 - late, 0.72, color=BLUE, label="On time")
@@ -198,7 +198,7 @@ def noon_cutoff_chart(data: dict) -> None:
     finish(
         fig, "02_same_day_noon_cutoff.png",
         f"{hours['shipped_orders'].sum():,} shipped Same Day orders. Canceled orders "
-        "excluded. Confirm the cutoff against the real dispatch process.",
+        "excluded. This is a date-counting effect, not evidence of a dispatch cutoff.",
     )
 
 

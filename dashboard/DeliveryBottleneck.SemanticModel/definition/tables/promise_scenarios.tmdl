@@ -1,0 +1,106 @@
+table promise_scenarios
+	lineageTag: 8f44440f-94cd-5c4a-85ad-f6536323715d
+
+	measure 'Projected Late Rate' = DIVIDE(MAX(promise_scenarios[projected_late_rate_pct]), 100)
+		formatString: 0.00%
+		lineageTag: 90797c2a-98f5-5484-b290-b81af594b557
+
+	measure 'Orders No Longer Late' = SUM(promise_scenarios[late_orders_removed])
+		formatString: #,0
+		lineageTag: 1f1a46ac-15eb-58c9-a081-8b2aa66b5588
+
+	measure 'Net Sales No Longer Exposed' = SUM(promise_scenarios[exposed_sales_reduction])
+		formatString: #,0
+		lineageTag: 59f094f1-eb6e-5d8b-b89c-c555da69605f
+
+	measure 'Profit No Longer Exposed' = SUM(promise_scenarios[exposed_profit_reduction])
+		formatString: #,0
+		lineageTag: 6b45d763-a3de-5519-86b8-f73e53196fa4
+
+	measure 'Late Rate, Both Reset' = DIVIDE(CALCULATE(MAX(promise_scenarios[projected_late_rate_pct]), promise_scenarios[scenario] = "C"), 100)
+		formatString: 0.00%
+		lineageTag: d81f64ae-c24c-5867-8763-e0c5ce94da47
+
+	measure 'Orders No Longer Late, Both Reset' = CALCULATE(MAX(promise_scenarios[late_orders_removed]), promise_scenarios[scenario] = "C")
+		formatString: #,0
+		lineageTag: 73652c97-d48a-5e66-920d-06c1c2276fce
+
+	measure 'Profit No Longer Exposed, Both Reset' = CALCULATE(MAX(promise_scenarios[exposed_profit_reduction]), promise_scenarios[scenario] = "C")
+		formatString: #,0
+		lineageTag: 25af3b9d-bf79-5d82-b8d1-b71919746ba9
+
+	column scenario
+		dataType: string
+		lineageTag: 2ab8c043-808b-5a34-990e-e35abfc3bbfc
+		summarizeBy: none
+		sourceColumn: scenario
+
+	column baseline_late_rate_pct
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 66d4ffa1-602c-5de8-b269-14dba23236da
+		summarizeBy: none
+		sourceColumn: baseline_late_rate_pct
+
+	column projected_late_rate_pct
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: e24cb5bb-e157-54d4-8c93-f460b6863396
+		summarizeBy: none
+		sourceColumn: projected_late_rate_pct
+
+	column late_orders_removed
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2a45978f-4657-5fc8-9976-521843eb4d48
+		summarizeBy: none
+		sourceColumn: late_orders_removed
+
+	column exposed_sales_reduction
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 64c7fbba-2bdd-53c7-837b-c9ec739e8121
+		summarizeBy: none
+		sourceColumn: exposed_sales_reduction
+
+	column exposed_profit_reduction
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 5020b6a3-f583-5daf-a5b0-4090b7b2ac14
+		summarizeBy: none
+		sourceColumn: exposed_profit_reduction
+
+	column scenario_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 298c95ff-7596-577a-a41c-2da329ce2a79
+		summarizeBy: none
+		sourceColumn: scenario_order
+
+	column scenario_label
+		dataType: string
+		lineageTag: 29e6719b-efc6-5521-84d0-99dcf3a40ea8
+		summarizeBy: none
+		sourceColumn: scenario_label
+		sortByColumn: scenario_order
+
+	partition promise_scenarios = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "outputs\summary\simulation_scenarios.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"scenario", "baseline_late_rate_pct", "projected_late_rate_pct", "late_orders_removed", "exposed_sales_reduction", "exposed_profit_reduction"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"scenario", type text}, {"baseline_late_rate_pct", type number}, {"projected_late_rate_pct", type number}, {"late_orders_removed", Int64.Type}, {"exposed_sales_reduction", type number}, {"exposed_profit_reduction", type number}}, "en-US"),
+				    Today = Table.InsertRows(Typed, 0, {[scenario = "Today", baseline_late_rate_pct = Typed{0}[baseline_late_rate_pct], projected_late_rate_pct = Typed{0}[baseline_late_rate_pct], late_orders_removed = 0, exposed_sales_reduction = 0, exposed_profit_reduction = 0]}),
+				    Order = Table.AddIndexColumn(Today, "scenario_order", 0, 1, Int64.Type),
+				    Label = Table.AddColumn(Order, "scenario_label", each Record.Field([Today = "Today", A = "A: First Class, 2 days", B = "B: Second Class, 4 days", C = "C: A and B together", D = "D: Standard Class, 5 days"], [scenario]), type text)
+				in
+				    Label
+

@@ -27,8 +27,10 @@ Second Class takes as long as Standard Class but promises half the time.
 
 ![Promised and actual days by shipping mode](../charts/01_shipping_mode_bottleneck.png)
 
-**2. Same Day works only before noon.** All 1,759 Same Day orders placed before 12:00 were on
-time. All 1,648 placed from 12:00 were late.
+**2. Same Day lateness comes from how days are counted.** Every Same Day order ships exactly 12
+hours after it is placed. All 1,759 orders placed before 12:00 ship on the same date and count as
+on time. All 1,648 placed from 12:00 ship on the next date and count as late. This does not show
+that dispatch stops at noon.
 
 **3. Geography is not the cause.** Regional late rates run from 52.6% to 60.0%, and the
 differences are consistent with chance (p = 0.10).
@@ -52,7 +54,7 @@ The test covered 13,071 orders from July 2017 onward.
 We recommend the **shipping mode + noon cutoff rule**. Gradient boosting adds only 0.004
 ROC-AUC, which is within the margin of error. Within Second Class and Standard Class it
 scores 0.50 and 0.51, close to guessing. The simple rule is as accurate and easier to explain
-and run.
+and run. Its noon split relies on the fixed 12-hour shipping time described above.
 
 ## What resetting promises would do
 
@@ -71,8 +73,10 @@ of the time, because its delivery times vary widely.
 
 ## Recommended next steps
 
-1. **Check the noon cutoff with dispatch.** The pattern is unusually exact, so confirm that it
-   reflects a real process. If it does, stop offering Same Day after noon.
+1. **Check the timing data first.** Same Day always takes exactly 12 hours, First Class exactly
+   48, and the other two modes a whole number of days. Records this regular may be simulated or
+   simplified, so confirm the findings with real shipment timestamps. Then decide whether Same
+   Day should mean the same date or a set number of hours.
 2. **Audit carrier commitments** for First and Second Class. Find out whether the promise or
    the service is wrong before changing either.
 3. **Pilot scenario A first.** First Class always takes 2 days, so a 2-day promise would have

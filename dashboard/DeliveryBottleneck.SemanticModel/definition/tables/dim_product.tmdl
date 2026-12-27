@@ -1,0 +1,55 @@
+table dim_product
+	lineageTag: d73577cf-d22a-505e-9db8-36f117209ffb
+
+	column product_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 31b2e75a-f0ff-5277-957c-7be9343d567b
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column product_name
+		dataType: string
+		lineageTag: e7bedc5c-7a30-5a7d-883e-8c21cd5bc582
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column category_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6343fda8-b903-5336-bf5d-c1622ff38889
+		summarizeBy: none
+		sourceColumn: category_id
+
+	column category_name
+		dataType: string
+		lineageTag: 3c4bf990-501d-5f22-abcc-aed4b9326cda
+		summarizeBy: none
+		sourceColumn: category_name
+
+	column department_name
+		dataType: string
+		lineageTag: 921e5d05-4155-58d2-a2ac-7123670b4ab6
+		summarizeBy: none
+		sourceColumn: department_name
+
+	column category_label
+		dataType: string
+		lineageTag: c00163f4-4177-54bd-b8db-19597d239960
+		summarizeBy: none
+		sourceColumn: category_label
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "data\processed\powerbi\dim_product.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"product_id", "product_name", "category_id", "category_name", "department_name"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"product_id", Int64.Type}, {"product_name", type text}, {"category_id", Int64.Type}, {"category_name", type text}, {"department_name", type text}}, "en-US"),
+				    Label = Table.AddColumn(Typed, "category_label", each if [category_name] = "Electronics" then "Electronics (" & [department_name] & ")" else [category_name], type text)
+				in
+				    Label
+

@@ -242,3 +242,24 @@ def test_projection_matches_independent_recount(scenarios, scenario, promises):
 
 def test_simulation_states_that_it_is_not_a_cost_saving(scenarios):
     assert scenarios["note"].str.contains("not net cost savings").all()
+
+
+@pytest.fixture(scope="module")
+def shipping_hours(items):
+    """Hours from order to shipping, one row per shipped order."""
+    orders = items.drop_duplicates("order_id")
+    hours = (orders["shipping_date"] - orders["order_date"]).dt.total_seconds() / 3600
+    return hours.groupby(orders["shipping_mode"])
+
+
+def test_fixed_shipping_times_explain_noon_cutoff(shipping_hours):
+    # The documents say the cutoff is a date-counting effect. This is the evidence.
+    assert set(shipping_hours.get_group("Same Day")) == {12}
+    assert set(shipping_hours.get_group("First Class")) == {48}
+
+
+def test_second_and_standard_class_times_are_evenly_spread(shipping_hours):
+    for mode in ("Second Class", "Standard Class"):
+        shares = shipping_hours.get_group(mode).value_counts(normalize=True)
+        assert set(shares.index) == {48, 72, 96, 120, 144}
+        assert shares.between(0.19, 0.21).all()

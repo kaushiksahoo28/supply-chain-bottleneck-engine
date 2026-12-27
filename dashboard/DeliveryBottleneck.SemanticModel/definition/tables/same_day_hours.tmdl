@@ -1,0 +1,45 @@
+table same_day_hours
+	lineageTag: 57249d3e-f935-5335-91f0-43f4b934ef37
+
+	measure 'Same Day On Time' = SUM(same_day_hours[shipped_orders]) - SUM(same_day_hours[late_orders])
+		formatString: #,0
+		lineageTag: 03412e5c-e245-5f19-b5a9-581d48245c15
+
+	measure 'Same Day Late' = SUM(same_day_hours[late_orders])
+		formatString: #,0
+		lineageTag: 35f4c10c-f799-5499-839d-9a7db0d67cf3
+
+	column order_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 230c8175-6214-5ca6-9796-b3a688c86f66
+		summarizeBy: none
+		sourceColumn: order_hour
+
+	column shipped_orders
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bc8dce94-cfdd-5a3c-b5fc-ce44330a97db
+		summarizeBy: none
+		sourceColumn: shipped_orders
+
+	column late_orders
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f9890c25-6a27-5f2f-bcc7-53f5286b01ac
+		summarizeBy: none
+		sourceColumn: late_orders
+
+	partition same_day_hours = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "outputs\summary\same_day_by_order_hour.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"order_hour", "shipped_orders", "late_orders"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_hour", Int64.Type}, {"shipped_orders", Int64.Type}, {"late_orders", Int64.Type}}, "en-US")
+				in
+				    Typed
+

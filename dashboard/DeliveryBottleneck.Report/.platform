@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "DeliveryBottleneck"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7a3616c2-1c37-5b6d-bcaa-6712a58f4094"
+  }
+}

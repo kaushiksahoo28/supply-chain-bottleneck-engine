@@ -1,0 +1,6 @@
+/// Full path of the project folder. Keep the final backslash.
+expression ProjectFolder = "D:\Projects\supply-chain-bottleneck-engine\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3469c68f-8900-5a00-b0a7-a0ce8713448e
+
+	annotation PBI_ResultType = Text
+

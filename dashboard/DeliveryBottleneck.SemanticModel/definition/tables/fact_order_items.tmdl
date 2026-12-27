@@ -1,0 +1,170 @@
+table fact_order_items
+	lineageTag: 67c26a05-90a1-53ae-a320-2f900712b7d2
+
+	measure 'Total Orders' = DISTINCTCOUNT(fact_order_items[order_id])
+		formatString: #,0
+		lineageTag: 661f87ae-6050-5ef4-af61-3322ecfa3cee
+
+	measure 'Shipped Orders' = CALCULATE(DISTINCTCOUNT(fact_order_items[order_id]), fact_order_items[is_canceled] = 0)
+		formatString: #,0
+		lineageTag: 3ceab488-e469-5206-85a9-7a377fe57271
+
+	measure 'Late Orders' = CALCULATE(DISTINCTCOUNT(fact_order_items[order_id]), fact_order_items[is_canceled] = 0, fact_order_items[late_delivery_risk] = 1)
+		formatString: #,0
+		lineageTag: 1748bae6-6714-5ab0-a7b8-9801badc80ea
+
+	measure 'Late Rate' = DIVIDE([Late Orders], [Shipped Orders])
+		formatString: 0.00%
+		lineageTag: 8b4f96f8-ad74-559b-9cda-0cbe48326fae
+
+	measure 'Canceled Rate' = DIVIDE([Total Orders] - [Shipped Orders], [Total Orders])
+		formatString: 0.00%
+		lineageTag: 7ed54f8a-83c8-5fb5-96f8-9a246ddb5471
+
+	measure 'Shipped Net Sales' = CALCULATE(SUM(fact_order_items[order_item_total]), fact_order_items[is_canceled] = 0)
+		formatString: #,0
+		lineageTag: 6712fa9d-5c7d-5591-bae7-937c75fe2213
+
+	measure 'Exposed Net Sales' = CALCULATE(SUM(fact_order_items[order_item_total]), fact_order_items[is_canceled] = 0, fact_order_items[late_delivery_risk] = 1)
+		formatString: #,0
+		lineageTag: 6c2c6f0f-da9a-52d4-8b01-be301a6efae9
+
+	measure 'Exposed Profit' = CALCULATE(SUM(fact_order_items[order_item_profit]), fact_order_items[is_canceled] = 0, fact_order_items[late_delivery_risk] = 1)
+		formatString: #,0
+		lineageTag: 6aa66f8e-0028-5676-a033-e1489c424063
+
+	measure 'Items per Order' = DIVIDE(CALCULATE(COUNTROWS(fact_order_items), fact_order_items[is_canceled] = 0), [Shipped Orders])
+		formatString: 0.00
+		lineageTag: d1374001-3e22-5195-a3d8-81aa7f85d5f7
+
+	measure 'Promised Days' =
+			AVERAGEX(
+			    SUMMARIZE(FILTER(fact_order_items, fact_order_items[is_canceled] = 0), fact_order_items[order_id], dim_shipping_mode[days_shipping_scheduled]),
+			    dim_shipping_mode[days_shipping_scheduled]
+			)
+		formatString: 0.00
+		lineageTag: 1dfffc4c-f20a-57e4-a5bc-6f647799c720
+
+	measure 'Actual Days' =
+			AVERAGEX(
+			    SUMMARIZE(FILTER(fact_order_items, fact_order_items[is_canceled] = 0), fact_order_items[order_id], fact_order_items[days_shipping_actual]),
+			    fact_order_items[days_shipping_actual]
+			)
+		formatString: 0.00
+		lineageTag: b2c26071-0cc8-5262-a8c2-449605fe2bca
+
+	column order_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2d336fce-4ad6-58f0-9be8-692aae2206d6
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3f6b463c-25a2-5ecf-82c4-e295add1b994
+		summarizeBy: none
+		sourceColumn: order_date_key
+
+	column shipping_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2c6a8431-3037-5793-a343-aa62bdf061c7
+		summarizeBy: none
+		sourceColumn: shipping_date_key
+
+	column product_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 742396d8-83c6-5c12-b620-9c3727b08d2b
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 558f969c-f07f-54fb-a4c3-8053342dd82f
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column shipping_mode_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1a21c4f9-8aa5-52bc-b8f3-fa67f8d24f27
+		summarizeBy: none
+		sourceColumn: shipping_mode_key
+
+	column destination_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6f78752d-16ce-5d6e-92e7-3f782a6892f9
+		summarizeBy: none
+		sourceColumn: destination_key
+
+	column order_item_total
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 0732923e-4756-55bb-befa-12166eeeeded
+		summarizeBy: none
+		sourceColumn: order_item_total
+
+	column order_item_profit
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		lineageTag: 96cc081d-e97a-56e2-8269-35566df6a438
+		summarizeBy: none
+		sourceColumn: order_item_profit
+
+	column days_shipping_actual
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1d1f0f73-517b-514b-ab35-9fc9eef83c76
+		summarizeBy: none
+		sourceColumn: days_shipping_actual
+
+	column delay_days
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d84037c9-efa3-52ac-b257-fde9dc689e2f
+		summarizeBy: none
+		sourceColumn: delay_days
+
+	column late_delivery_risk
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6a8cd4b9-937a-5326-bcad-6bdb841ef687
+		summarizeBy: none
+		sourceColumn: late_delivery_risk
+
+	column is_canceled
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 34bc0c44-669b-503f-bb64-16e63b5c8cd5
+		summarizeBy: none
+		sourceColumn: is_canceled
+
+	partition fact_order_items = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "data\processed\powerbi\fact_order_items_export.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"order_id", "order_date_key", "shipping_date_key", "product_id", "customer_key", "shipping_mode_key", "destination_key", "order_item_total", "order_item_profit", "days_shipping_actual", "delay_days", "late_delivery_risk", "is_canceled"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"order_id", Int64.Type}, {"order_date_key", Int64.Type}, {"shipping_date_key", Int64.Type}, {"product_id", Int64.Type}, {"customer_key", Int64.Type}, {"shipping_mode_key", Int64.Type}, {"destination_key", Int64.Type}, {"order_item_total", type number}, {"order_item_profit", type number}, {"days_shipping_actual", Int64.Type}, {"delay_days", Int64.Type}, {"late_delivery_risk", Int64.Type}, {"is_canceled", Int64.Type}}, "en-US")
+				in
+				    Typed
+

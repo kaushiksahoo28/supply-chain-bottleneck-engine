@@ -1,0 +1,28 @@
+table dim_customer_segment
+	lineageTag: 8e843666-6e25-5fd4-b92e-a0a710a41d7e
+
+	column customer_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bdd1ba35-1ab5-5b42-8027-dd1faca2eb1d
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_segment
+		dataType: string
+		lineageTag: 08f00ba9-c7d7-513a-bd50-1a9c77b2c416
+		summarizeBy: none
+		sourceColumn: customer_segment
+
+	partition dim_customer_segment = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "data\processed\powerbi\dim_customer_segment.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"customer_key", "customer_segment"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"customer_key", Int64.Type}, {"customer_segment", type text}}, "en-US")
+				in
+				    Typed
+

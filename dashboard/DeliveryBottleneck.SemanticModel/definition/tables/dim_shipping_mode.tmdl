@@ -1,0 +1,35 @@
+table dim_shipping_mode
+	lineageTag: 85bd05c6-03ab-5e64-91d8-5a982584a7c2
+
+	column shipping_mode_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a7d9bc9a-2afa-563e-9401-946db642eb46
+		summarizeBy: none
+		sourceColumn: shipping_mode_key
+
+	column shipping_mode
+		dataType: string
+		lineageTag: 6f78b384-4328-5c29-90da-ada5a1a0f943
+		summarizeBy: none
+		sourceColumn: shipping_mode
+
+	column days_shipping_scheduled
+		dataType: int64
+		formatString: 0
+		lineageTag: 69a10857-8c9c-50c7-a06f-2041c86804de
+		summarizeBy: none
+		sourceColumn: days_shipping_scheduled
+
+	partition dim_shipping_mode = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ProjectFolder & "data\processed\powerbi\dim_shipping_mode.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Kept = Table.SelectColumns(Headers, {"shipping_mode_key", "shipping_mode", "days_shipping_scheduled"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"shipping_mode_key", Int64.Type}, {"shipping_mode", type text}, {"days_shipping_scheduled", Int64.Type}}, "en-US")
+				in
+				    Typed
+
