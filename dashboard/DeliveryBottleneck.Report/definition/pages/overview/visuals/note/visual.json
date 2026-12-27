@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Shipped orders, January 2015 to January 2018. Canceled orders excluded.  |  Exposed means attached to a late order, not proven lost revenue. The dataset names no currency.",
+                    "value": "Shipped orders, January 2015 to January 2018. Canceled orders excluded.  |  Sales and profit on late orders are not proven lost revenue. The dataset names no currency.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"

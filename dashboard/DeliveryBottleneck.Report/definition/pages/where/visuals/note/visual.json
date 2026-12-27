@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Slicers filter every visual on this page. Chart titles describe the unfiltered data.  |  An order with several categories counts once in each.",
+                    "value": "Slicers filter every visual on this page. Chart titles describe the unfiltered data.  |  An order with several categories counts once in each.  |  Exposed means attached to a late order, not proven lost revenue.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"
