@@ -86,7 +86,7 @@ has no shipping costs or fees, so it cannot show which is best.
 | [KPI specification](docs/KPI_SPEC.md) | Definition, grain, formula and exclusions for each KPI |
 | [Modeling summary](docs/milestone3_modeling_summary.md) | Method, leakage control, results and calibration |
 | [Cleaning log](docs/cleaning_log.md) | Every change made to the raw data |
-| [Project plan](docs/PROJECT_PLAN.md) | Milestones, quality gates and data rules |
+| [Project plan](docs/PROJECT_PLAN.md) | Goal, method, milestones and data rules |
 
 ## Project workflow
 
@@ -95,10 +95,10 @@ has no shipping costs or fees, so it cannot show which is best.
 flowchart TB
     RAW[("<b>Raw Data</b><br/>DataCo Supply Chain CSV<br/>180,519 rows, latin-1, git-ignored")]
     M1["<b>1. Audit & Clean</b><br/>src/01_data_audit.py → src/02_clean_data.py<br/>→ orders_clean.csv<br/>PII dropped, 7,754 canceled rows flagged"]
-    M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
-    M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
+    M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql: 9 views<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
+    M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins on validation data<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
     M4["<b>4. Charts & Exports</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md<br/>Power BI dashboard, 3 pages"]
-    QA{{"<b>Automated Quality Gate</b><br/>pytest: 169 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
+    QA{{"<b>Automated Quality Gate</b><br/>pytest: 193 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
 
     RAW --> M1
     M1 --> M2 & M3
@@ -116,7 +116,9 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 ## Repository structure
 
 ```
-├── dashboard/                    Power BI project and page screenshots
+├── dashboard/
+│   ├── DeliveryBottleneck.pbip   Power BI project, with its two folders
+│   └── *.png                     page screenshots
 ├── data/
 │   ├── raw/                      git-ignored: source CSV files
 │   └── processed/                git-ignored: cleaned data and Power BI exports
@@ -131,7 +133,7 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   └── summary/                  executive memo and aggregated CSVs
 ├── sql/
 │   ├── 01_schema.sql             star schema
-│   └── 02_bottleneck_views.sql   analytical views
+│   └── 02_bottleneck_views.sql   nine analytical views
 ├── src/
 │   ├── 01_data_audit.py
 │   ├── 02_clean_data.py
@@ -140,9 +142,16 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   ├── 05_impact_simulation.py
 │   ├── 06_generate_charts.py
 │   └── 07_export_powerbi.py
-├── tests/                        pytest checks for every milestone
+├── tests/
+│   ├── test_cleaning.py
+│   ├── test_dashboard.py
+│   ├── test_docs.py
+│   ├── test_exports.py
+│   ├── test_modeling.py
+│   └── test_mysql.py
 ├── .env                          git-ignored: MySQL login
 ├── .env.example                  template for .env
+├── .gitignore
 ├── LICENSE
 └── requirements.txt
 ```
@@ -186,12 +195,14 @@ python src/07_export_powerbi.py
 | `01_data_audit.py` | Reports on the raw data |
 | `02_clean_data.py` | Cleans the data, removes PII and writes the cleaning log |
 | `03_load_mysql.py` | Creates the database, loads the star schema and applies the views |
-| `04_risk_model.py` | Trains and compares the risk models |
+| `04_risk_model.py` | Chooses a risk model on validation data and scores it on test data |
 | `05_impact_simulation.py` | Simulates four promise changes |
 | `06_generate_charts.py` | Draws the six charts |
 | `07_export_powerbi.py` | Writes the Power BI and summary CSVs |
 
-Every script is safe to re-run. `03_load_mysql.py` replaces the rows in its own tables.
+Every script is safe to re-run. `03_load_mysql.py` replaces the rows in its own tables. If you loaded
+an older version of this project, drop the `fact_order_items` table once before running it, because the table now
+has an `order_hour` column.
 
 **5. Check the result.**
 
@@ -200,7 +211,8 @@ pytest -v
 ```
 
 The tests cover cleaning rules, database totals, model leakage, PII, and the figures and links
-in the documents. They also check that the dashboard's fields exist, not the figures it draws. Tests that need the data or the database are skipped if those are missing.
+in the documents. They also check that the dashboard's fields exist, not the figures it
+draws. Tests that need the data or the database are skipped if those are missing.
 
 **6. Open the dashboard** (optional, Windows only). Open `dashboard/DeliveryBottleneck.pbip` in
 Power BI Desktop. Under Transform data > Edit parameters, set `ProjectFolder` to the full path of
