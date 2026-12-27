@@ -32,8 +32,8 @@ PRODUCT = [
 MODE = ["shipping_mode", "days_shipping_scheduled"]
 DESTINATION = ["market", "order_region", "order_country", "order_state", "order_city"]
 FACT = [
-    "order_item_id", "order_id", "order_date_key", "shipping_date_key", "product_id",
-    "customer_key", "shipping_mode_key", "destination_key", "payment_type",
+    "order_item_id", "order_id", "order_date_key", "shipping_date_key", "order_hour",
+    "product_id", "customer_key", "shipping_mode_key", "destination_key", "payment_type",
     "order_status", "delivery_status", "order_item_quantity", "sales",
     "order_item_discount", "order_item_discount_rate", "order_item_total",
     "order_item_profit", "order_item_profit_ratio", "days_shipping_actual",
@@ -119,6 +119,7 @@ def build_tables(items: pd.DataFrame) -> dict[str, pd.DataFrame]:
         items.assign(
             order_date_key=date_key(items["order_date"]),
             shipping_date_key=date_key(items["shipping_date"]),
+            order_hour=items["order_date"].dt.hour,
         )
         .merge(modes, on=MODE, validate="many_to_one")
         .merge(destinations, on=DESTINATION, validate="many_to_one")

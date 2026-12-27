@@ -1,14 +1,30 @@
 # End-to-End Supply Chain Delivery Bottleneck & Late-Delivery Risk Engine
 
-**57.31% of 62,897 shipped orders arrived late. The main cause is not slow regions or products.
-Two shipping modes promise faster delivery than they achieve.**
+**57.31% of 62,897 orders shipped late. The main cause is not slow regions or products.
+Two shipping modes promise faster shipping than they achieve.**
+
+**What "late" means here:** an order shipped late if the days from its order date to its shipping
+date were more than the promised days. The data has no arrival dates, so it cannot show when an
+order reached the customer.
 
 This project takes 180,519 raw order items through cleaning, a MySQL star schema, a
-leakage-free risk model and a delivery-promise simulation. It ends with an
+leakage-free risk model and a shipping-promise simulation. It ends with an
 [executive memo](outputs/summary/executive_memo.md) and a three-page Power BI dashboard.
 
-**Recommendation:** match the First and Second Class promises to actual performance. That would
-lower the measured late rate from 57.31% to 34.26%, without any order arriving sooner.
+> **Check the timing data first.** Same Day always takes exactly 12 hours and First Class exactly 48,
+> while Second and Standard Class are spread almost evenly over exactly 2, 3, 4, 5 and 6 days.
+> Records this regular may be simulated or simplified.
+
+**Recommended next steps**
+
+1. **Check the timing data** against real shipment timestamps.
+2. **Audit carrier commitments** for First and Second Class.
+3. **Pilot First Class at 2 days.**
+4. **Decide what to do with Second Class:** merge it, reprice it or make it faster.
+
+In a simulation, matching the First and Second Class promises to actual performance takes the
+measured late rate from 57.31% to 34.26%. No order ships sooner, and this is not a promised
+improvement.
 
 ## Dashboard
 
@@ -25,16 +41,16 @@ lower the measured late rate from 57.31% to 34.26%, without any order arriving s
 | **Same Day lateness comes from date counting** | Every order ships exactly 12 hours after it is placed. All 1,759 orders placed before 12:00 ship the same day and count as on time; all 1,648 placed from 12:00 ship the next day and count as late |
 | **Geography is not the cause** | Regional late rates run from 52.6% to 60.0%, consistent with chance (p = 0.10) |
 | **Orders shrank in October 2017, but the late rate barely moved** | Items per order fell from 3.01 in September to 1.07 in October |
-| **A simple rule matches gradient boosting** | ROC-AUC of 0.777 against 0.781, a gap within the margin of error |
+| **A simple rule matches gradient boosting** | On validation data, gradient boosting added only 0.002 ROC-AUC, within the margin of error. Final test scores: 0.777 against 0.781 |
 
 Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. This is value
-exposed to late delivery, not proven lost revenue.
+attached to orders that shipped late, not proven lost revenue.
 
 ## Charts
 
 ### Where the bottleneck is
 
-![Promised and actual delivery days, and late rate, by shipping mode](outputs/charts/01_shipping_mode_bottleneck.png)
+![Promised and actual shipping days, and late rate, by shipping mode](outputs/charts/01_shipping_mode_bottleneck.png)
 
 ![Same Day orders by hour placed, on time before noon and late from noon](outputs/charts/02_same_day_noon_cutoff.png)
 
@@ -44,6 +60,7 @@ exposed to late delivery, not proven lost revenue.
 
 ![Four risk models compared on ROC-AUC, PR-AUC and Brier score](outputs/charts/04_model_comparison.png)
 
+The model was chosen on validation data, and the test data was used once, for the final scores.
 The recommended rule uses only the shipping mode and, for Same Day, whether the order was placed
 before noon. The noon split follows from the fixed 12-hour shipping time, not from a dispatch
 cutoff. Within Second Class and Standard Class, gradient boosting scores 0.50 and 0.51,
@@ -52,6 +69,10 @@ close to guessing, so the extra complexity adds nothing useful.
 ### What resetting promises would do
 
 ![Late rate and exposed profit removed under four promise-reset scenarios](outputs/charts/05_sla_simulation_impact.png)
+
+With a 4-day promise, Second Class would match Standard Class on both promise and average speed
+(4.00 days against 3.99). It could be merged with Standard Class, repriced or made faster. The data
+has no shipping costs or fees, so it cannot show which is best.
 
 ### How the order mix changed
 
@@ -65,7 +86,7 @@ close to guessing, so the extra complexity adds nothing useful.
 | [KPI specification](docs/KPI_SPEC.md) | Definition, grain, formula and exclusions for each KPI |
 | [Modeling summary](docs/milestone3_modeling_summary.md) | Method, leakage control, results and calibration |
 | [Cleaning log](docs/cleaning_log.md) | Every change made to the raw data |
-| [Project plan](docs/PROJECT_PLAN.md) | Milestones, quality gates and data rules |
+| [Project plan](docs/PROJECT_PLAN.md) | Goal, method, milestones and data rules |
 
 ## Project workflow
 
@@ -74,10 +95,10 @@ close to guessing, so the extra complexity adds nothing useful.
 flowchart TB
     RAW[("<b>Raw Data</b><br/>DataCo Supply Chain CSV<br/>180,519 rows, latin-1, git-ignored")]
     M1["<b>1. Audit & Clean</b><br/>src/01_data_audit.py → src/02_clean_data.py<br/>→ orders_clean.csv<br/>PII dropped, 7,754 canceled rows flagged"]
-    M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
-    M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
+    M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql: 9 views<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
+    M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins on validation data<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
     M4["<b>4. Charts & Exports</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md<br/>Power BI dashboard, 3 pages"]
-    QA{{"<b>Automated Quality Gate</b><br/>pytest: 169 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
+    QA{{"<b>Automated Quality Gate</b><br/>pytest: 193 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
 
     RAW --> M1
     M1 --> M2 & M3
@@ -95,7 +116,9 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 ## Repository structure
 
 ```
-├── dashboard/                    Power BI project and page screenshots
+├── dashboard/
+│   ├── DeliveryBottleneck.pbip   Power BI project, with its two folders
+│   └── *.png                     page screenshots
 ├── data/
 │   ├── raw/                      git-ignored: source CSV files
 │   └── processed/                git-ignored: cleaned data and Power BI exports
@@ -110,7 +133,7 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   └── summary/                  executive memo and aggregated CSVs
 ├── sql/
 │   ├── 01_schema.sql             star schema
-│   └── 02_bottleneck_views.sql   analytical views
+│   └── 02_bottleneck_views.sql   nine analytical views
 ├── src/
 │   ├── 01_data_audit.py
 │   ├── 02_clean_data.py
@@ -119,9 +142,16 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   ├── 05_impact_simulation.py
 │   ├── 06_generate_charts.py
 │   └── 07_export_powerbi.py
-├── tests/                        pytest checks for every milestone
+├── tests/
+│   ├── test_cleaning.py
+│   ├── test_dashboard.py
+│   ├── test_docs.py
+│   ├── test_exports.py
+│   ├── test_modeling.py
+│   └── test_mysql.py
 ├── .env                          git-ignored: MySQL login
 ├── .env.example                  template for .env
+├── .gitignore
 ├── LICENSE
 └── requirements.txt
 ```
@@ -165,12 +195,14 @@ python src/07_export_powerbi.py
 | `01_data_audit.py` | Reports on the raw data |
 | `02_clean_data.py` | Cleans the data, removes PII and writes the cleaning log |
 | `03_load_mysql.py` | Creates the database, loads the star schema and applies the views |
-| `04_risk_model.py` | Trains and compares the risk models |
+| `04_risk_model.py` | Chooses a risk model on validation data and scores it on test data |
 | `05_impact_simulation.py` | Simulates four promise changes |
 | `06_generate_charts.py` | Draws the six charts |
 | `07_export_powerbi.py` | Writes the Power BI and summary CSVs |
 
-Every script is safe to re-run. `03_load_mysql.py` replaces the rows in its own tables.
+Every script is safe to re-run. `03_load_mysql.py` replaces the rows in its own tables. If you loaded
+an older version of this project, drop the `fact_order_items` table once before running it, because the table now
+has an `order_hour` column.
 
 **5. Check the result.**
 
@@ -179,7 +211,8 @@ pytest -v
 ```
 
 The tests cover cleaning rules, database totals, model leakage, PII, and the figures and links
-in the documents. They also check that the dashboard's fields exist, not the figures it draws. Tests that need the data or the database are skipped if those are missing.
+in the documents. They also check that the dashboard's fields exist, not the figures it
+draws. Tests that need the data or the database are skipped if those are missing.
 
 **6. Open the dashboard** (optional, Windows only). Open `dashboard/DeliveryBottleneck.pbip` in
 Power BI Desktop. Under Transform data > Edit parameters, set `ProjectFolder` to the full path of
@@ -194,14 +227,11 @@ Python (pandas, scikit-learn, SciPy, Matplotlib), MySQL 8, Power BI (DAX, Power 
 
 - **Exposure, not savings.** The data has no carrier or shipping costs. The simulation shows how
   much value would no longer be tied to late orders, not net cost savings.
-- **Promises, not speed.** No order arrives sooner in any scenario, and customers' reaction to
+- **Promises, not speed.** No order ships sooner in any scenario, and customers' reaction to
   longer promises is not modeled.
 - **Second Class is only partly fixed.** It would still miss a 4-day promise about 40% of the time.
 - **The noon cutoff is a date-counting effect.** Every Same Day order ships exactly 12 hours after
   it is placed, and lateness is counted in calendar days. It is not evidence of a dispatch cutoff.
-- **The timing looks simulated or simplified.** First Class always takes exactly 48 hours, and
-  Second and Standard Class are spread almost evenly over exactly 2, 3, 4, 5 and 6 days. Test the
-  findings on real shipment timestamps before acting on them.
 - **The October 2017 change is unexplained.** Its cause is not in the data.
 - **No customer PII is exported.** Customers appear only as a generated key and a segment.
 - **No currency is assumed**, because the dataset does not name one.

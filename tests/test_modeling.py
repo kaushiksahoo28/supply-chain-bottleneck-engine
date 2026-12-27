@@ -134,6 +134,56 @@ def test_regime_shift_falls_inside_the_test_period(splits):
     assert after["item_count"].mean() < 1.1
 
 
+# --- Model choice ---
+
+
+@pytest.fixture(scope="module")
+def selection(splits):
+    return risk_model.select_model(splits)
+
+
+def test_test_labels_cannot_change_the_chosen_model(orders, splits, selection):
+    """Flip every test label. The choice, settings and validation scores must not move."""
+    flipped = orders.copy()
+    in_test = flipped["order_id"].isin(splits["test"]["order_id"])
+    flipped.loc[in_test, "is_late"] = 1 - flipped.loc[in_test, "is_late"]
+    changed = risk_model.split_orders(flipped)
+    assert (changed["test"]["is_late"] != splits["test"]["is_late"]).all()
+
+    choice, params, validation = risk_model.select_model(changed)
+    assert choice == selection[0]
+    assert params == selection[1]
+    pd.testing.assert_frame_equal(validation, selection[2])
+
+
+def test_model_choice_works_without_a_test_set(splits, selection):
+    history = {name: splits[name] for name in ("train", "validation")}
+    assert risk_model.select_model(history)[0] == selection[0]
+
+
+def test_saved_validation_results_match_a_fresh_run(selection):
+    choice, _, validation = selection
+    saved = pd.read_csv(risk_model.VALIDATION_PATH).set_index("model")
+    assert list(saved.index[saved["chosen"]]) == [choice]
+    fresh = validation.set_index("model")
+    for column in ("roc_auc", "auc_gain", "auc_gain_low", "auc_gain_high"):
+        assert saved[column].to_numpy() == pytest.approx(
+            fresh[column].astype(float).to_numpy(), abs=1e-6, nan_ok=True
+        )
+
+
+@pytest.mark.parametrize(
+    "gain, spread, accepted", [(0.02, 0.0, True), (0.005, 0.0, False), (0.02, 0.05, False)]
+)
+def test_rule_needs_a_big_enough_and_certain_gain(gain, spread, accepted):
+    names = list(risk_model.MODEL_LABELS)
+    auc = dict.fromkeys(names, 0.7) | {names[1]: 0.7 + gain}
+    samples = pd.DataFrame({name: [0.7, 0.7] for name in names})
+    samples[names[1]] = [0.7 + gain - spread, 0.7 + gain + spread]
+    _, steps = risk_model.compare_models(auc, samples)
+    assert steps[0]["accepted"] is accepted
+
+
 # --- Model metrics file ---
 
 

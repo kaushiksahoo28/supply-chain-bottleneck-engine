@@ -53,7 +53,7 @@ def test_kpi_spec_covers_every_view():
     sql = (ROOT / "sql" / "02_bottleneck_views.sql").read_text(encoding="utf-8")
     text = KPI_SPEC.read_text(encoding="utf-8")
     views = re.findall(r"CREATE OR REPLACE VIEW (\w+)", sql)
-    assert len(views) == 6
+    assert len(views) == 9
     for view in views:
         assert f"`{view}`" in text
 
@@ -106,6 +106,47 @@ def test_kpi_spec_figures(kpi, modes):
     assert [e for e in expected if e not in text] == []
 
 
+@pytest.mark.parametrize("document", [README, MEMO], ids=lambda p: p.name)
+def test_second_class_options(document, modes):
+    text = " ".join(document.read_text(encoding="utf-8").split())
+    days = modes.set_index("shipping_mode")
+    promise = pd.read_csv(SUMMARY / "simulation_scenarios.csv").set_index("scenario")
+    assert "to 4 days" in promise.loc["B", "description"]
+    assert days.loc["Standard Class", "scheduled_days"] == 4
+    second, standard = (
+        f"{days.loc[mode, 'avg_actual_days']:.2f}" for mode in ("Second Class", "Standard Class")
+    )
+    assert f"({second} days against {standard})" in text
+    assert re.search(r"merge.*reprice.*faster", text, re.I)
+    assert "no shipping costs or fees" in text
+
+
+def test_next_steps_are_in_the_same_order_everywhere():
+    """README, memo and dashboard must give the same four steps in the same order."""
+    note = (
+        ROOT / "dashboard" / "DeliveryBottleneck.Report" / "definition" / "pages" / "fix"
+        / "visuals" / "note" / "visual.json"
+    )
+    steps = {
+        README: ["Check the timing data", "Audit carrier", "Pilot First Class at 2 days",
+                 "Decide what to do with Second Class"],
+        note: ["check timing data", "audit carriers", "pilot First Class at 2 days",
+               "decide on Second Class"],
+    }
+    steps[MEMO] = steps[README]
+    for document, names in steps.items():
+        text = document.read_text(encoding="utf-8")
+        start = text.index("ext steps") if document != note else 0
+        found = [text.find(name, start) for name in names]
+        assert -1 not in found, document.name
+        assert found == sorted(found), document.name
+
+
+def test_timing_warning_is_near_the_top_of_the_readme():
+    text = README.read_text(encoding="utf-8")
+    assert text.index("may be simulated") < text.index("## Dashboard")
+
+
 def test_readme_findings(modes):
     text = README.read_text(encoding="utf-8")
     late = modes.set_index("shipping_mode")["late_rate_pct"]
@@ -113,6 +154,7 @@ def test_readme_findings(modes):
     trend = pd.read_csv(SUMMARY / "monthly_late_trend.csv").set_index("order_month")
     hours = pd.read_csv(SUMMARY / "same_day_by_order_hour.csv")
     metrics = pd.read_csv(SUMMARY / "model_metrics.csv")
+    validation = pd.read_csv(SUMMARY / "model_validation.csv").set_index("model")
     auc = metrics[metrics["segment"] == "overall"].set_index("model")["roc_auc"]
     scenarios = pd.read_csv(SUMMARY / "simulation_scenarios.csv").set_index("scenario")
     expected = [
@@ -123,7 +165,28 @@ def test_readme_findings(modes):
         f"to {trend.loc['2017-10', 'items_per_order']:.2f} in October",
         f"All {hours.loc[hours['order_hour'] < 12, 'shipped_orders'].sum():,} orders",
         f"all {hours.loc[hours['order_hour'] >= 12, 'shipped_orders'].sum():,} placed",
+        f"added only {validation.loc['hist_gradient_boosting', 'auc_gain']:.3f} ROC-AUC",
         f"{auc['mode_plus_noon_cutoff']:.3f} against {auc['hist_gradient_boosting']:.3f}",
         f"to {scenarios.loc['C', 'projected_late_rate_pct']:.2f}%",
     ]
     assert [e for e in expected if e not in text] == []
+
+
+def test_text_never_claims_to_know_arrival():
+    """The data ends at the shipping date, so nothing may say an order arrived late."""
+    claim = re.compile(r"(arriv\w*|deliver\w*)\s+(late|sooner|faster)", re.I)
+    pages = ROOT / "dashboard" / "DeliveryBottleneck.Report" / "definition" / "pages"
+    files = [
+        README, KPI_SPEC, MEMO,
+        ROOT / "src" / "05_impact_simulation.py", ROOT / "src" / "06_generate_charts.py",
+        *pages.rglob("*.json"),
+    ]
+    assert len(files) > 20
+    found = {f.name: m.group() for f in files if (m := claim.search(f.read_text("utf-8")))}
+    assert found == {}
+
+
+def test_late_is_defined_in_readme_and_kpi_spec():
+    for document in (README, KPI_SPEC):
+        text = " ".join(document.read_text(encoding="utf-8").split())
+        assert text.count("The data has no arrival dates") == 1, document.name

@@ -1,6 +1,6 @@
 """Milestone 4: generate the six portfolio charts in outputs/charts/.
 
-Figures come from the MySQL views, the cleaned CSV and the saved Milestone 3 results,
+Figures come from the MySQL views and the saved Milestone 3 results,
 and every number shown is formatted from that data.
 
 Run src/03_load_mysql.py, src/04_risk_model.py and src/05_impact_simulation.py first.
@@ -81,7 +81,6 @@ def load_data() -> dict[str, pd.DataFrame]:
         for column in df:
             if isinstance(df[column].iloc[0], Decimal):
                 df[column] = df[column].astype(float)
-    data["same_day_by_order_hour"] = exporter.same_day_by_order_hour()
     data["model_metrics"] = pd.read_csv(SUMMARY / "model_metrics.csv")
     data["simulation"] = pd.read_csv(SUMMARY / "simulation_scenarios.csv")
     return data
@@ -136,7 +135,7 @@ def shipping_mode_chart(data: dict) -> None:
         modes.set_index("shipping_mode").loc[m] for m in ("First Class", "Second Class")
     )
     fig, (days, late) = new_figure(
-        "First and Second Class break their delivery promise most often",
+        "First and Second Class break their shipping promise most often",
         f"First Class promises {first.scheduled_days:.0f} day and takes "
         f"{first.avg_actual_days:.2f}. Second Class promises {second.scheduled_days:.0f} "
         f"days and averages {second.avg_actual_days:.2f}.",
@@ -150,7 +149,7 @@ def shipping_mode_chart(data: dict) -> None:
     )
     bar_labels(days, promised, [f"{v:.0f}" for v in modes["scheduled_days"]])
     bar_labels(days, actual, [f"{v:.2f}" for v in modes["avg_actual_days"]])
-    days.set_title("Delivery days", pad=14)
+    days.set_title("Shipping days", pad=14)
     days.set_xlabel("Shipping mode", labelpad=8)
     days.set_ylim(0, 5.3)
     days.legend(loc="upper left", ncols=2, borderaxespad=0, fontsize=10.5)
@@ -158,7 +157,7 @@ def shipping_mode_chart(data: dict) -> None:
     colors = [ORANGE if v > 60 else GRAY for v in modes["late_rate_pct"]]
     bars = late.bar(x, modes["late_rate_pct"], 0.5, color=colors)
     bar_labels(late, bars, [f"{v:.2f}%" for v in modes["late_rate_pct"]], bold=(0, 1))
-    late.set_title("Orders delivered late (%)", pad=14)
+    late.set_title("Orders shipped late (%)", pad=14)
     late.set_xlabel("Shipping mode", labelpad=8)
     late.set_ylim(0, 116)
     for ax in (days, late):
@@ -208,7 +207,7 @@ def region_chart(data: dict) -> None:
     on_time = regions["shipped_orders"] - regions["late_orders"]
     p_value = chi2_contingency(np.column_stack([regions["late_orders"], on_time])).pvalue
     fig, ax = new_figure(
-        "Late delivery is a problem everywhere, not in a few regions",
+        "Late shipping is a problem everywhere, not in a few regions",
         f"Regional late rates run from {regions['late_rate_pct'].min():.1f}% to "
         f"{regions['late_rate_pct'].max():.1f}%. The differences are consistent with "
         f"chance (p = {p_value:.2f}).",
@@ -235,7 +234,7 @@ def region_chart(data: dict) -> None:
     ax.set_ylim(-0.6, len(regions) + 0.4)
     ax.set_xlim(0, 100)
     ax.set_xticks(range(0, 101, 20), [f"{v}%" for v in range(0, 101, 20)])
-    ax.set_xlabel("Share of orders delivered late", labelpad=8)
+    ax.set_xlabel("Share of orders shipped late", labelpad=8)
     finish(
         fig, "03_market_region_late_rates.png",
         f"{regions['shipped_orders'].sum():,.0f} shipped orders. Canceled orders excluded. "
@@ -261,7 +260,7 @@ def model_chart(data: dict) -> None:
     features = (importance["model"] == "hist_gradient_boosting").sum()
     fig, axes = new_figure(
         "A simple rule matches the complex models",
-        f"Gradient boosting uses {features} features and adds only {gain:.3f} ROC-AUC over a rule "
+        f"On test data, gradient boosting ({features} features) adds only {gain:.3f} ROC-AUC over a rule "
         "that needs just the shipping mode and order time.",
         5.2,
         (1, 3),
@@ -289,7 +288,7 @@ def model_chart(data: dict) -> None:
     finish(
         fig, "04_model_comparison.png",
         f"{metrics['n_orders'].iloc[0]:,} test orders, July 2017 to January 2018. Blue marks "
-        "the recommended model.",
+        "the recommended model, which was chosen on earlier validation data.",
     )
 
 
@@ -304,9 +303,9 @@ def simulation_chart(data: dict) -> None:
         "D": "D: Standard Class\n4 to 5 days",
     }
     fig, (rate, profit) = new_figure(
-        "Promises that match actual performance would cut the late rate most",
-        f"Resetting First and Second Class together takes the late rate from {baseline:.2f}% "
-        f"to {best['projected_late_rate_pct']:.2f}%, without any order arriving sooner.",
+        "Promises that match actual performance cut the simulated late rate most",
+        f"In a simulation, resetting First and Second Class takes the late rate from {baseline:.2f}% "
+        f"to {best['projected_late_rate_pct']:.2f}%, without any order shipping sooner.",
         5.8,
         (1, 2),
         sharey=True,

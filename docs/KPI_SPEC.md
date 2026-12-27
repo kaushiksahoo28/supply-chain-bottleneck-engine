@@ -8,14 +8,14 @@ defined in `sql/02_bottleneck_views.sql`.
 | Term | Meaning |
 |---|---|
 | Order item | One row of `fact_order_items`. An order has one to five items. |
-| Order | All items with the same `order_id`. Delivery fields are the same on every item of an order. |
+| Order | All items with the same `order_id`. Shipping fields are the same on every item of an order. |
 | Canceled | `is_canceled = 1`, set when the delivery status is `Shipping canceled`. |
 | Shipped | `is_canceled = 0`. |
 | Net sales | `order_item_total`: the item's value after discount. |
 | Profit | `order_item_profit`. It can be negative, so loss-making items reduce totals. |
 
 - **Canceled orders are excluded from every late rate and every exposed value.** The source
-  marks them as "not late" although they were never delivered, so including them would
+  marks them as "not late" although they were never shipped, so including them would
   understate the late rate.
 - **Late rates count each order once.** Multi-item orders carry no extra weight.
 - **Sales and profit are summed per item**, so they add up correctly at any level.
@@ -34,15 +34,17 @@ Source: `vw_kpi_overview`, saved as `outputs/summary/kpi_overview.csv`.
 | Exposed profit | 2.14M | Item, summed | sum of profit on late orders | Excluded |
 | Exposed sales share | 57.14% | Item, summed | exposed net sales ÷ shipped net sales = 18.08M ÷ 31.64M | Excluded |
 
-- **Late** means `late_delivery_risk = 1`. For shipped orders this always matches
-  `delay_days > 0`.
+- **Late** means shipped late: the days from order date to shipping date were more than the
+  promised days. The data has no arrival dates, so it cannot show when an order reached the
+  customer. In the data this is `late_delivery_risk = 1`, which always matches `delay_days > 0`
+  for shipped orders.
 - **Exposed** means attached to a late order. It is not proven lost revenue.
 
 ## Delay days
 
 | | |
 |---|---|
-| Definition | How many days later or earlier than promised an order was delivered |
+| Definition | How many days later or earlier than promised an order shipped |
 | Formula | `days_shipping_actual - days_shipping_scheduled` |
 | Grain | Order (the same on every item) |
 | Reading | Positive is late, zero is on time, negative is early |
@@ -50,7 +52,7 @@ Source: `vw_kpi_overview`, saved as `outputs/summary/kpi_overview.csv`.
 | Exclusions | Canceled orders are excluded from every average |
 
 Actual days count calendar days between the order date and the shipping date. Delay days are
-only known after delivery, so they are never a model feature.
+only known after shipping, so they are never a model feature.
 
 ## Shipping-mode SLA metrics
 
@@ -77,15 +79,16 @@ Source: `vw_bottleneck_by_shipping_mode`, saved as
 | | |
 |---|---|
 | Definition | A Same Day order placed at or after 12:00 is predicted late. One placed before 12:00 is predicted on time. |
-| Formula | `shipping_mode = 'Same Day' AND order hour >= 12` |
+| Formula | `shipping_mode = 'Same Day' AND order_hour >= 12` |
 | Grain | Order |
 | Why it works | Every Same Day order ships exactly 12 hours after it is placed. From noon, that falls on the next calendar day, which counts as late. |
 | Evidence | 1,759 orders before noon, 0% late; 1,648 orders from noon, 100% late |
-| Source | `outputs/summary/same_day_by_order_hour.csv`, built from the cleaned CSV because the warehouse stores dates without times |
+| Source | `vw_same_day_by_order_hour`, saved as `outputs/summary/same_day_by_order_hour.csv` |
 | Exclusions | Canceled orders |
 
 **Recommended risk score:** the late rate of the order's shipping mode in the training period,
-with Same Day split at noon. On the test period it scores 0.777 ROC-AUC. Method and results
+with Same Day split at noon. It was chosen on the validation period and scores 0.777 ROC-AUC on the
+test period. Method and results
 are in [milestone3_modeling_summary.md](milestone3_modeling_summary.md).
 
 **Caveat:** the cutoff is a result of counting calendar days, not evidence of a dispatch cutoff.
@@ -112,7 +115,7 @@ Grain: order. Canceled orders excluded.
 | C | A and B together | 34.26% | 14,497 | 7.31M | 0.90M |
 | D | Standard Class 4 to 5 days | 45.46% | 7,458 | 3.72M | 0.44M |
 
-**This is promise alignment, not cost savings.** Actual delivery times do not change, the data
+**This is promise alignment, not cost savings.** Actual shipping times do not change, the data
 has no shipping costs, and customers' reaction to longer promises is not modeled.
 
 ## SQL view reference
@@ -125,6 +128,30 @@ has no shipping costs, and customers' reaction to longer promises is not modeled
 | `vw_bottleneck_by_market_region` | Market and region | Late rate, average delay, exposed value | `bottleneck_by_market_region.csv` |
 | `vw_bottleneck_by_category` | Department and category | Late rate and exposed value | `bottleneck_by_category.csv` |
 | `vw_monthly_late_trend` | Order month | Orders, items and net sales per order, late rate, exposed value | `monthly_late_trend.csv` |
+| `vw_same_day_by_order_hour` | Hour of day, 0 to 23 | Shipped orders, late orders and late rate of Same Day orders by the hour they were placed | `same_day_by_order_hour.csv` |
+| `vw_monthly_late_change` | Order month | Change in shipped orders and late rate from the month before | `monthly_late_change.csv` |
+| `vw_category_rank_by_department` | Category | Rank by exposed net sales within its department, and its share of the department | `category_rank_by_department.csv` |
+
+**Month-over-month change** (`vw_monthly_late_change`)
+
+| Column | Formula |
+|---|---|
+| `shipped_orders_change` | Shipped orders − shipped orders in the month before |
+| `shipped_orders_change_pct` | `shipped_orders_change` ÷ shipped orders in the month before |
+| `late_rate_change_pp` | Late rate − late rate in the month before, in percentage points |
+
+- The first month has no earlier month, so its previous and change columns are empty.
+- The late-rate change is rounded after subtracting, so it can differ by 0.01 from the
+  difference between the two rounded rates.
+
+**Category rank** (`vw_category_rank_by_department`)
+
+| Column | Formula |
+|---|---|
+| `rank_in_department` | Position by exposed net sales within the department. 1 is the highest, and ties share a rank. |
+| `share_of_department_pct` | Category exposed net sales ÷ department exposed net sales |
+
+**Notes**
 
 - **Category order counts do not add up to the total**, because an order with several
   categories counts once in each. Sales and profit do add up.

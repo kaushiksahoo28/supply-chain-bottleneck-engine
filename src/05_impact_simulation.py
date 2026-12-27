@@ -1,7 +1,7 @@
 """Milestone 3: delivery-promise impact simulation.
 
 Recounts late orders as if a shipping mode had promised a different number of days.
-Actual shipping days stay as recorded, so no order arrives sooner in any scenario.
+Actual shipping days stay as recorded, so no order ships sooner in any scenario.
 
 The result is promise-alignment (SLA exposure) reduction, NOT net cost savings. The
 dataset has no carrier or shipping costs, and customers' reaction to a longer promise

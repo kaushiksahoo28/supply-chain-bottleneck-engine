@@ -100,7 +100,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Profit exposed to late delivery'"
+                  "Value": "'Profit on orders shipped late'"
                 }
               }
             },

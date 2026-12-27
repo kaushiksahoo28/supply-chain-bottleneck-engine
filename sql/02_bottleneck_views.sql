@@ -16,6 +16,7 @@ CREATE OR REPLACE VIEW vw_shipped_orders AS
 SELECT
     order_id,
     MAX(order_date_key)        AS order_date_key,
+    MAX(order_hour)            AS order_hour,
     MAX(shipping_mode_key)     AS shipping_mode_key,
     MAX(destination_key)       AS destination_key,
     MAX(days_shipping_actual)  AS days_shipping_actual,
@@ -130,3 +131,64 @@ SELECT
 FROM vw_shipped_orders AS o
 JOIN dim_date AS d ON d.date_key = o.order_date_key
 GROUP BY d.order_month;
+
+-- Same Day orders by the hour they were placed. Shows the noon cutoff.
+CREATE OR REPLACE VIEW vw_same_day_by_order_hour AS
+SELECT
+    o.order_hour,
+    COUNT(*)                                               AS shipped_orders,
+    SUM(o.is_late)                                         AS late_orders,
+    ROUND(100 * AVG(o.is_late), 2)                         AS late_rate_pct
+FROM vw_shipped_orders AS o
+JOIN dim_shipping_mode AS m ON m.shipping_mode_key = o.shipping_mode_key
+WHERE m.shipping_mode = 'Same Day'
+GROUP BY o.order_hour;
+
+-- Change from the previous order month. The first month has nothing to compare with,
+-- so its previous and change columns are NULL. Rates are subtracted before rounding.
+CREATE OR REPLACE VIEW vw_monthly_late_change AS
+WITH monthly AS (
+    SELECT
+        order_month,
+        shipped_orders,
+        100 * late_orders / shipped_orders                 AS late_rate
+    FROM vw_monthly_late_trend
+),
+with_previous AS (
+    SELECT
+        order_month,
+        shipped_orders,
+        late_rate,
+        LAG(shipped_orders) OVER (ORDER BY order_month)    AS previous_shipped_orders,
+        LAG(late_rate) OVER (ORDER BY order_month)         AS previous_late_rate
+    FROM monthly
+)
+SELECT
+    order_month,
+    shipped_orders,
+    previous_shipped_orders,
+    shipped_orders - previous_shipped_orders               AS shipped_orders_change,
+    ROUND(100 * (shipped_orders - previous_shipped_orders)
+        / previous_shipped_orders, 2)                      AS shipped_orders_change_pct,
+    ROUND(late_rate, 2)                                    AS late_rate_pct,
+    ROUND(previous_late_rate, 2)                           AS previous_late_rate_pct,
+    ROUND(late_rate - previous_late_rate, 2)               AS late_rate_change_pp
+FROM with_previous;
+
+-- Rank 1 is the category with the most exposed net sales in its department.
+CREATE OR REPLACE VIEW vw_category_rank_by_department AS
+SELECT
+    department_id,
+    department_name,
+    category_id,
+    category_name,
+    exposed_net_sales,
+    RANK() OVER (
+        PARTITION BY department_id ORDER BY exposed_net_sales DESC
+    )                                                      AS rank_in_department,
+    SUM(exposed_net_sales) OVER (PARTITION BY department_id)
+                                                           AS department_exposed_net_sales,
+    ROUND(100 * exposed_net_sales
+        / SUM(exposed_net_sales) OVER (PARTITION BY department_id), 2)
+                                                           AS share_of_department_pct
+FROM vw_bottleneck_by_category;
