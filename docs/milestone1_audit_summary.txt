@@ -1,0 +1,169 @@
+MILESTONE 1, PART A: DATA AUDIT
+Source: data/raw/DataCoSupplyChainDataset.csv (latin-1)
+
+==============================================================================
+1. SHAPE AND DUPLICATES
+==============================================================================
+Rows:                  180,519
+Columns:               53
+Exact duplicate rows:  0 (0.00%)
+Distinct Order Id:     65,752
+Distinct Order Item Id: 180,519
+
+==============================================================================
+2. MISSING VALUES
+==============================================================================
+Product Description                180,519   100.00%
+Order Zipcode                      155,679    86.24%
+Customer Lname                           8     0.00%
+Customer Zipcode                         3     0.00%
+All other columns (49) are complete.
+
+==============================================================================
+3. COLUMN PROFILE (unique counts exclude nulls)
+==============================================================================
+Column                          Dtype        Unique  Sample
+------------------------------------------------------------------------------
+Type                            str               4  DEBIT
+Days for shipping (real)        int64             7  3
+Days for shipment (scheduled)   int64             4  4
+Benefit per order               float64      21,998  91.25
+Sales per customer              float64       2,927  314.6400146
+Delivery Status                 str               4  Advance shipping
+Late_delivery_risk              int64             2  0
+Category Id                     int64            51  73
+Category Name                   str              50  Sporting Goods
+Customer City                   str             563  [masked: PII]
+Customer Country                str               2  Puerto Rico
+Customer Email                  str               1  [masked: PII]
+Customer Fname                  str             782  [masked: PII]
+Customer Id                     int64        20,652  [masked: PII]
+Customer Lname                  str           1,109  [masked: PII]
+Customer Password               str               1  [masked: PII]
+Customer Segment                str               3  Consumer
+Customer State                  str              46  PR
+Customer Street                 str           7,458  [masked: PII]
+Customer Zipcode                float64         995  [masked: PII]
+Department Id                   int64            11  2
+Department Name                 str              11  Fitness
+Latitude                        float64      11,250  [masked: PII]
+Longitude                       float64       4,487  [masked: PII]
+Market                          str               5  Pacific Asia
+Order City                      str           3,597  Bekasi
+Order Country                   str             164  Indonesia
+Order Customer Id               int64        20,652  [masked: PII]
+order date (DateOrders)         str          65,752  1/31/2018 22:56
+Order Id                        int64        65,752  77202
+Order Item Cardprod Id          int64           118  1360
+Order Item Discount             float64       1,017  13.10999966
+Order Item Discount Rate        float64          18  0.039999999
+Order Item Id                   int64       180,519  180517
+Order Item Product Price        float64          75  327.75
+Order Item Profit Ratio         float64         162  0.289999992
+Order Item Quantity             int64             5  1
+Sales                           float64         193  327.75
+Order Item Total                float64       2,927  314.6400146
+Order Profit Per Order          float64      21,998  91.25
+Order Region                    str              23  Southeast Asia
+Order State                     str           1,089  Java Occidental
+Order Status                    str               9  COMPLETE
+Order Zipcode                   float64         609  99301.0
+Product Card Id                 int64           118  1360
+Product Category Id             int64            51  73
+Product Description             float64           0  [no values]
+Product Image                   str             118  http://images.acmesports.sports/Smart+watch 
+Product Name                    str             118  Smart watch 
+Product Price                   float64          75  327.75
+Product Status                  int64             1  0
+shipping date (DateOrders)      str          63,701  2/3/2018 22:56
+Shipping Mode                   str               4  Standard Class
+
+==============================================================================
+4. DATE PARSEABILITY (strict format %m/%d/%Y %H:%M)
+==============================================================================
+order date (DateOrders)
+  Parsed:  180,519 of 180,519 (100.00%)
+  Failed:  0
+  Range:   2015-01-01 00:00:00 to 2018-01-31 23:38:00
+  Samples: ['1/31/2018 22:56', '1/13/2018 12:27', '1/13/2018 12:06']
+shipping date (DateOrders)
+  Parsed:  180,519 of 180,519 (100.00%)
+  Failed:  0
+  Range:   2015-01-03 00:00:00 to 2018-02-06 22:14:00
+  Samples: ['2/3/2018 22:56', '1/18/2018 12:27', '1/17/2018 12:06']
+Shipped before ordered: 0 rows
+Calendar days between the dates differ from 'Days for shipping (real)': 0 rows
+
+==============================================================================
+5. VALUE COUNTS
+==============================================================================
+Delivery Status
+  Late delivery                     98,977    54.83%
+  Advance shipping                  41,592    23.04%
+  Shipping on time                  32,196    17.84%
+  Shipping canceled                  7,754     4.30%
+Late_delivery_risk
+  1                                 98,977    54.83%
+  0                                 81,542    45.17%
+Order Status
+  COMPLETE                          59,491    32.96%
+  PENDING_PAYMENT                   39,832    22.07%
+  PROCESSING                        21,902    12.13%
+  PENDING                           20,227    11.20%
+  CLOSED                            19,616    10.87%
+  ON_HOLD                            9,804     5.43%
+  SUSPECTED_FRAUD                    4,062     2.25%
+  CANCELED                           3,692     2.05%
+  PAYMENT_REVIEW                     1,893     1.05%
+Shipping Mode
+  Standard Class                   107,752    59.69%
+  Second Class                      35,216    19.51%
+  First Class                       27,814    15.41%
+  Same Day                           9,737     5.39%
+Delivery Status by Late_delivery_risk
+  Late_delivery_risk      0      1
+  Delivery Status                 
+  Advance shipping    41592      0
+  Late delivery           0  98977
+  Shipping canceled    7754      0
+  Shipping on time    32196      0
+
+==============================================================================
+6. FLAGGED COLUMNS
+==============================================================================
+[DIRECT PII]    Customer Email
+[DIRECT PII]    Customer Fname
+[DIRECT PII]    Customer Lname
+[DIRECT PII]    Customer Password
+[DIRECT PII]    Customer Street
+[INDIRECT PII]  Customer Id
+[INDIRECT PII]  Order Customer Id
+[INDIRECT PII]  Customer City
+[INDIRECT PII]  Customer Zipcode
+[INDIRECT PII]  Latitude
+[INDIRECT PII]  Longitude
+[PLACEHOLDER]   Customer Email: 180,519 rows (100.00%)
+[PLACEHOLDER]   Customer Password: 180,519 rows (100.00%)
+[ALL NULL]      Product Description
+[CONSTANT]      Customer Email: one value in every row
+[CONSTANT]      Customer Password: one value in every row
+[CONSTANT]      Product Status: one value in every row
+
+==============================================================================
+7. OTHER QUALITY NOTES
+==============================================================================
+Columns with identical values in every row:
+  Benefit per order  =  Order Profit Per Order
+  Sales per customer  =  Order Item Total
+  Category Id  =  Product Category Id
+  Customer Email  =  Customer Password
+  Customer Id  =  Order Customer Id
+  Order Item Cardprod Id  =  Product Card Id
+  Order Item Product Price  =  Product Price
+Text columns with leading or trailing spaces:
+  Category Name: 1,475 rows
+  Customer Street: 1,829 rows
+  Department Name: 362 rows
+  Order Region: 17,925 rows
+  Product Image: 886 rows
+  Product Name: 1,774 rows
