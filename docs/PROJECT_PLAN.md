@@ -1,7 +1,7 @@
 # Project Plan: End-to-End Supply Chain Delivery Bottleneck & Late-Delivery Risk Engine
 
-This is the single blueprint for the project. Working rules are in `CLAUDE.md`, and audit
-evidence is in `docs/milestone1_audit_summary.txt`. Figures marked † come from
+This is the single blueprint for the project. Audit evidence is in
+`docs/milestone1_audit_summary.txt`. Figures marked † come from
 a planning check on the raw data and are not in the audit report. The milestone that
 uses each one must reproduce it.
 
@@ -44,15 +44,16 @@ the bottleneck is the delivery promise for each mode, not geography. Milestone 2
 - **No PII in exports, charts or docs.** Exports identify customers only by a
   generated `customer_key`.
 - **No post-order feature leakage** in the risk model (section 4).
-- **The project owner makes all commits and pushes manually**, with no AI attribution.
 - **Every script is run, or covered by pytest, before its milestone closes.**
 - **Raw files are never modified.**
 
 ## 3. Roadmap
 
+**All five milestones are complete.**
+
 A milestone closes only when every item in its gate passes and the owner approves.
 
-### Milestone 1: Audit & Cleaning
+### Milestone 1: Audit & Cleaning (complete)
 
 | Deliverable | Status |
 |---|---|
@@ -70,7 +71,7 @@ A milestone closes only when every item in its gate passes and the owner approve
 - Total sales and profit match the raw file.
 - `pytest` passes.
 
-### Milestone 2: MySQL Star Schema & Bottleneck Views
+### Milestone 2: MySQL Star Schema & Bottleneck Views (complete)
 
 | Deliverable | Content |
 |---|---|
@@ -78,8 +79,6 @@ A milestone closes only when every item in its gate passes and the owner approve
 | `src/03_load_mysql.py` | Repeatable load from the cleaned CSV |
 | `sql/02_bottleneck_views.sql` | Late rate, delay days and exposed value by mode, region, product and month |
 | `tests/test_mysql.py` | Reconciliation checks |
-
-**Status: built, all gate checks pass.**
 
 The fact table has one row per order item. Late rates are counted per distinct order, so
 multi-item orders are not over-weighted. Sales and profit are summed per item.
@@ -90,7 +89,7 @@ multi-item orders are not over-weighted. Sales and profit are summed per item.
 - Sales and profit totals match the cleaned CSV.
 - Every late-rate view excludes canceled rows and reproduces 57.31% overall.
 
-### Milestone 3: Risk Model & Business Impact Simulation
+### Milestone 3: Risk Model & Business Impact Simulation (complete)
 
 | Deliverable | Content |
 |---|---|
@@ -99,8 +98,6 @@ multi-item orders are not over-weighted. Sales and profit are summed per item.
 | `docs/milestone3_modeling_summary.md` | Method, results and limits (generated) |
 | `outputs/summary/`: `model_metrics.csv`, `feature_importance.csv`, `simulation_scenarios.csv` | Saved results |
 | `tests/test_modeling.py` | Leakage, split and output checks |
-
-**Status: built, all gate checks pass.**
 
 - **Split:** train on 2015–2016, tune on January–June 2017, test on July 2017 onward.
   Results are also reported before and after October 2017, when items per order fell
@@ -121,7 +118,7 @@ multi-item orders are not over-weighted. Sales and profit are summed per item.
 
 The data has no shipping costs, so scenarios show exposure removed, not net savings.
 
-### Milestone 4: Charts, Executive Memo & Exports
+### Milestone 4: Charts, Executive Memo & Exports (complete)
 
 | Deliverable | Content |
 |---|---|
@@ -131,21 +128,20 @@ The data has no shipping costs, so scenarios show exposure removed, not net savi
 | `outputs/summary/executive_memo.md` | Findings, recommendation, scenarios and next steps |
 | `tests/test_exports.py` | PII, completeness, reconciliation and memo checks |
 
-**Status: built, all gate checks pass.**
-
 **Gate**
 - An automated scan finds no PII columns in any export.
 - Export totals match MySQL.
 - Every number in the memo traces to a view or script output.
 - Charts are readable at report size.
 
-### Milestone 5: Documentation & Reproducibility
+### Milestone 5: Documentation & Reproducibility (complete)
 
 | Deliverable | Content |
 |---|---|
-| `README.md` | Problem, findings, setup and run order |
-| `docs/KPI_SPEC.md` | Formula, grain, filters and source for each KPI |
+| `README.md` | Findings, charts, setup, run order and limitations |
+| `docs/KPI_SPEC.md` | Definition, grain, formula, source and exclusions for each KPI and view |
 | `requirements.txt`, `.env.example` | Pinned packages and blank credential template |
+| `tests/test_docs.py` | Link and headline-figure checks |
 
 **Gate**
 - A fresh virtual environment and empty database rebuild everything from the raw

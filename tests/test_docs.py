@@ -1,0 +1,129 @@
+"""Milestone 5 gate: document links resolve and headline figures match saved results."""
+
+import re
+from pathlib import Path
+from urllib.parse import unquote
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SUMMARY = ROOT / "outputs" / "summary"
+README = ROOT / "README.md"
+KPI_SPEC = ROOT / "docs" / "KPI_SPEC.md"
+MEMO = SUMMARY / "executive_memo.md"
+CHARTS = sorted((ROOT / "outputs" / "charts").glob("*.png"))
+
+LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
+
+
+def relative_links() -> list[tuple[Path, str]]:
+    return [
+        (document, target)
+        for document in (README, KPI_SPEC, MEMO)
+        for target in LINK.findall(document.read_text(encoding="utf-8"))
+        if not re.match(r"[a-z]+:|#", target)
+    ]
+
+
+@pytest.mark.parametrize(
+    "document, target", relative_links(), ids=lambda v: v.name if isinstance(v, Path) else v
+)
+def test_relative_link_resolves(document, target):
+    path = (document.parent / unquote(target.split("#")[0])).resolve()
+    assert path.is_file()
+    # Windows ignores case but GitHub does not, so compare the real file name.
+    assert path.name in {p.name for p in path.parent.iterdir()}
+
+
+def test_readme_embeds_every_chart():
+    text = README.read_text(encoding="utf-8")
+    assert len(CHARTS) == 6
+    for chart in CHARTS:
+        assert f"](outputs/charts/{chart.name})" in text
+
+
+def test_readme_names_every_script():
+    text = README.read_text(encoding="utf-8")
+    for script in (ROOT / "src").glob("*.py"):
+        assert f"python src/{script.name}" in text
+
+
+def test_kpi_spec_covers_every_view():
+    sql = (ROOT / "sql" / "02_bottleneck_views.sql").read_text(encoding="utf-8")
+    text = KPI_SPEC.read_text(encoding="utf-8")
+    views = re.findall(r"CREATE OR REPLACE VIEW (\w+)", sql)
+    assert len(views) == 6
+    for view in views:
+        assert f"`{view}`" in text
+
+
+def millions(value: float) -> str:
+    return f"{value / 1e6:.2f}M"
+
+
+@pytest.fixture(scope="module")
+def kpi():
+    return pd.read_csv(SUMMARY / "kpi_overview.csv").iloc[0]
+
+
+@pytest.fixture(scope="module")
+def modes():
+    return pd.read_csv(SUMMARY / "bottleneck_by_shipping_mode.csv")
+
+
+@pytest.mark.parametrize("document", [README, KPI_SPEC], ids=lambda p: p.name)
+def test_headline_figures(document, kpi):
+    text = document.read_text(encoding="utf-8")
+    for figure in (
+        f"{kpi['late_rate_pct']:.2f}%",
+        f"{kpi['shipped_orders']:,.0f}",
+        millions(kpi["exposed_net_sales"]),
+        millions(kpi["shipped_net_sales"]),
+        millions(kpi["exposed_profit"]),
+    ):
+        assert figure in text, figure
+
+
+def test_kpi_spec_figures(kpi, modes):
+    text = KPI_SPEC.read_text(encoding="utf-8")
+    expected = [
+        f"{kpi['late_orders']:,.0f} ÷ {kpi['shipped_orders']:,.0f}",
+        f"{kpi['canceled_rate_pct']:.2f}%",
+        f"{kpi['canceled_orders']:,.0f} ÷ {kpi['total_orders']:,.0f}",
+        f"{kpi['exposed_sales_share_pct']:.2f}%",
+    ]
+    expected += [
+        f"| {r.shipping_mode} | {r.scheduled_days} | {r.avg_actual_days:.2f} "
+        f"| {r.avg_delay_days:.2f} | {r.delay_variance:.2f} | {r.late_rate_pct:.2f}% |"
+        for r in modes.itertuples()
+    ]
+    expected += [
+        f"| {r.projected_late_rate_pct:.2f}% | {r.late_orders_removed:,} "
+        f"| {millions(r.exposed_sales_reduction)} | {millions(r.exposed_profit_reduction)} |"
+        for r in pd.read_csv(SUMMARY / "simulation_scenarios.csv").itertuples()
+    ]
+    assert [e for e in expected if e not in text] == []
+
+
+def test_readme_findings(modes):
+    text = README.read_text(encoding="utf-8")
+    late = modes.set_index("shipping_mode")["late_rate_pct"]
+    regions = pd.read_csv(SUMMARY / "bottleneck_by_market_region.csv")["late_rate_pct"]
+    trend = pd.read_csv(SUMMARY / "monthly_late_trend.csv").set_index("order_month")
+    hours = pd.read_csv(SUMMARY / "same_day_by_order_hour.csv")
+    metrics = pd.read_csv(SUMMARY / "model_metrics.csv")
+    auc = metrics[metrics["segment"] == "overall"].set_index("model")["roc_auc"]
+    scenarios = pd.read_csv(SUMMARY / "simulation_scenarios.csv").set_index("scenario")
+    expected = [
+        f"{late['First Class']:.2f}% late",
+        f"{late['Second Class']:.2f}% late",
+        f"from {regions.min():.1f}% to {regions.max():.1f}%",
+        f"from {trend.loc['2017-09', 'items_per_order']:.2f} in September "
+        f"to {trend.loc['2017-10', 'items_per_order']:.2f} in October",
+        f"All {hours.loc[hours['order_hour'] < 12, 'shipped_orders'].sum():,} orders",
+        f"all {hours.loc[hours['order_hour'] >= 12, 'shipped_orders'].sum():,} placed",
+        f"{auc['mode_plus_noon_cutoff']:.3f} against {auc['hist_gradient_boosting']:.3f}",
+        f"to {scenarios.loc['C', 'projected_late_rate_pct']:.2f}%",
+    ]
+    assert [e for e in expected if e not in text] == []
