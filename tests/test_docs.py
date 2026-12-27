@@ -106,6 +106,21 @@ def test_kpi_spec_figures(kpi, modes):
     assert [e for e in expected if e not in text] == []
 
 
+@pytest.mark.parametrize("document", [README, MEMO], ids=lambda p: p.name)
+def test_second_class_options(document, modes):
+    text = " ".join(document.read_text(encoding="utf-8").split())
+    days = modes.set_index("shipping_mode")
+    promise = pd.read_csv(SUMMARY / "simulation_scenarios.csv").set_index("scenario")
+    assert "to 4 days" in promise.loc["B", "description"]
+    assert days.loc["Standard Class", "scheduled_days"] == 4
+    second, standard = (
+        f"{days.loc[mode, 'avg_actual_days']:.2f}" for mode in ("Second Class", "Standard Class")
+    )
+    assert f"({second} days against {standard})" in text
+    assert re.search(r"merge.*reprice.*faster", text, re.I)
+    assert "no shipping costs or fees" in text
+
+
 def test_readme_findings(modes):
     text = README.read_text(encoding="utf-8")
     late = modes.set_index("shipping_mode")["late_rate_pct"]

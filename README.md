@@ -57,6 +57,10 @@ close to guessing, so the extra complexity adds nothing useful.
 
 ![Late rate and exposed profit removed under four promise-reset scenarios](outputs/charts/05_sla_simulation_impact.png)
 
+With a 4-day promise, Second Class would match Standard Class on both promise and average speed
+(4.00 days against 3.99). It could be merged with Standard Class, repriced or made faster. The data
+has no shipping costs or fees, so it cannot show which is best.
+
 ### How the order mix changed
 
 ![Monthly late rate, items per order and net sales per order](outputs/charts/06_monthly_trend_oct2017_shift.png)

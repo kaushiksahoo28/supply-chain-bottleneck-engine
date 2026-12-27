@@ -71,6 +71,16 @@ costs, and we did not model how customers would react to longer promises.
 **Scenario B is only a partial fix.** Second Class would still miss a 4-day promise about 40%
 of the time, because its shipping times vary widely.
 
+**A 4-day promise would also leave Second Class with nothing extra to offer.** It would have the
+same promise as Standard Class (4 days) and the same average speed (4.00 days against 3.99). There
+are three options:
+
+- **Merge it** with Standard Class.
+- **Reprice it** to match the service customers get.
+- **Make it faster**, so that it earns a shorter promise.
+
+The data has no shipping costs or fees, so it cannot show which option is best.
+
 ## Recommended next steps
 
 1. **Check the timing data first.** Same Day always takes exactly 12 hours, First Class exactly
@@ -81,8 +91,8 @@ of the time, because its shipping times vary widely.
    the service is wrong before changing either.
 3. **Pilot scenario A first.** First Class always takes 2 days, so a 2-day promise would have
    been met every time. Track order volume and cancellations during the pilot.
-4. **Investigate why Second Class times vary**, using carrier and warehouse data.
-5. **Collect carrier cost data** before estimating any return on investment.
+4. **Decide what to do with Second Class:** merge it, reprice it or make it faster. First collect
+   shipping costs, fees, and carrier and warehouse data to find out why its times vary.
 
 ## Sources
 
