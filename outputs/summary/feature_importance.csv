@@ -1,0 +1,178 @@
+model,measure,feature,value
+hist_gradient_boosting,roc_auc_drop_when_shuffled,shipping_mode,0.260265
+hist_gradient_boosting,roc_auc_drop_when_shuffled,same_day_after_noon,0.059509
+hist_gradient_boosting,roc_auc_drop_when_shuffled,order_country,0.004803
+hist_gradient_boosting,roc_auc_drop_when_shuffled,main_category,0.000559
+hist_gradient_boosting,roc_auc_drop_when_shuffled,profit_margin,0.000407
+hist_gradient_boosting,roc_auc_drop_when_shuffled,total_quantity,0.000389
+hist_gradient_boosting,roc_auc_drop_when_shuffled,payment_type,-0.000244
+hist_gradient_boosting,roc_auc_drop_when_shuffled,net_sales,0.000131
+hist_gradient_boosting,roc_auc_drop_when_shuffled,customer_segment,-6.7e-05
+hist_gradient_boosting,roc_auc_drop_when_shuffled,discount_rate,-1.3e-05
+hist_gradient_boosting,roc_auc_drop_when_shuffled,order_region,-8e-06
+hist_gradient_boosting,roc_auc_drop_when_shuffled,item_count,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,main_department,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,market,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,order_day_of_week,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,order_month,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,category_count,0.0
+hist_gradient_boosting,roc_auc_drop_when_shuffled,order_hour,0.0
+logistic_regression,coefficient,shipping_mode_First Class,6.653391
+logistic_regression,coefficient,shipping_mode_Same Day,-5.926616
+logistic_regression,coefficient,same_day_after_noon,2.090305
+logistic_regression,coefficient,shipping_mode_Standard Class,-1.043047
+logistic_regression,coefficient,shipping_mode_Second Class,0.744853
+logistic_regression,coefficient,order_country_Mozambique,0.430925
+logistic_regression,coefficient,order_country_Finlandia,-0.401772
+logistic_regression,coefficient,order_country_Camerún,-0.388584
+logistic_regression,coefficient,order_country_Polonia,-0.385569
+logistic_regression,coefficient,main_category_37,0.38402
+logistic_regression,coefficient,order_country_Ghana,0.320232
+logistic_regression,coefficient,main_category_36,-0.317653
+logistic_regression,coefficient,order_country_Kenia,-0.30912
+logistic_regression,coefficient,order_country_Ecuador,0.290073
+logistic_regression,coefficient,order_country_Sudán,-0.28529
+logistic_regression,coefficient,order_country_República Democrática del Congo,0.273267
+logistic_regression,coefficient,order_country_Chile,0.272505
+logistic_regression,coefficient,order_country_Hungría,0.251454
+logistic_regression,coefficient,order_country_Jamaica,-0.230514
+logistic_regression,coefficient,order_country_Senegal,-0.217777
+logistic_regression,coefficient,order_country_Haití,0.215865
+logistic_regression,coefficient,order_country_Kazajistán,0.209924
+logistic_regression,coefficient,order_country_Noruega,0.204572
+logistic_regression,coefficient,order_country_Reino Unido,-0.200825
+logistic_regression,coefficient,order_country_República Checa,0.197881
+logistic_regression,coefficient,order_country_Perú,-0.19682
+logistic_regression,coefficient,order_country_Venezuela,0.196784
+logistic_regression,coefficient,main_category_33,0.192763
+logistic_regression,coefficient,order_country_Cuba,-0.187095
+logistic_regression,coefficient,main_department_Fitness,0.185862
+logistic_regression,coefficient,order_country_Bangladés,-0.185483
+logistic_regression,coefficient,order_country_Malasia,0.180595
+logistic_regression,coefficient,order_country_Irlanda,0.172245
+logistic_regression,coefficient,order_country_Corea del Sur,0.171833
+logistic_regression,coefficient,order_country_Suecia,0.162529
+logistic_regression,coefficient,customer_segment_Home Office,0.150291
+logistic_regression,coefficient,order_country_Irak,-0.14934
+logistic_regression,coefficient,order_country_Costa de Marfil,0.14808
+logistic_regression,coefficient,main_department_Footwear,0.147232
+logistic_regression,coefficient,order_country_Vietnam,-0.14673
+logistic_regression,coefficient,main_category_35,0.144877
+logistic_regression,coefficient,customer_segment_Consumer,0.143323
+logistic_regression,coefficient,main_category_6,-0.138873
+logistic_regression,coefficient,order_country_Panamá,-0.137275
+logistic_regression,coefficient,order_country_Israel,0.137182
+logistic_regression,coefficient,customer_segment_Corporate,0.134966
+logistic_regression,coefficient,order_country_El Salvador,0.131748
+logistic_regression,coefficient,order_region_West Africa,-0.128998
+logistic_regression,coefficient,market_Pacific Asia,0.128802
+logistic_regression,coefficient,order_country_Zambia,0.128004
+logistic_regression,coefficient,market_Africa,0.126864
+logistic_regression,coefficient,order_country_Tanzania,-0.126633
+logistic_regression,coefficient,market_Europe,0.124863
+logistic_regression,coefficient,order_country_Indonesia,-0.12465
+logistic_regression,coefficient,payment_type_PAYMENT,0.123596
+logistic_regression,coefficient,order_region_Central Asia,0.122532
+logistic_regression,coefficient,order_country_Portugal,-0.120275
+logistic_regression,coefficient,order_country_Bélgica,0.118045
+logistic_regression,coefficient,payment_type_TRANSFER,0.117961
+logistic_regression,coefficient,main_department_Fan Shop,0.115505
+logistic_regression,coefficient,order_country_Pakistán,0.115395
+logistic_regression,coefficient,order_country_Bolivia,0.113126
+logistic_regression,coefficient,main_category_41,-0.113085
+logistic_regression,coefficient,order_region_Central Africa,0.109107
+logistic_regression,coefficient,main_department_Outdoors,-0.103665
+logistic_regression,coefficient,order_region_South of USA,0.102052
+logistic_regression,coefficient,order_region_East Africa,0.101834
+logistic_regression,coefficient,payment_type_DEBIT,0.09931
+logistic_regression,coefficient,order_country_Estados Unidos,0.097669
+logistic_regression,coefficient,order_country_SudAfrica,-0.096634
+logistic_regression,coefficient,order_country_Myanmar (Birmania),0.09598
+logistic_regression,coefficient,order_region_Southern Europe,-0.095577
+logistic_regression,coefficient,order_region_Southeast Asia,0.091958
+logistic_regression,coefficient,order_country_Países Bajos,-0.091616
+logistic_regression,coefficient,order_country_Canada,-0.089023
+logistic_regression,coefficient,order_region_Canada,-0.089023
+logistic_regression,coefficient,order_country_Rusia,-0.088248
+logistic_regression,coefficient,payment_type_CASH,0.087713
+logistic_regression,coefficient,order_country_Marruecos,-0.087016
+logistic_regression,coefficient,order_country_Colombia,-0.086555
+logistic_regression,coefficient,order_country_Angola,-0.085555
+logistic_regression,coefficient,main_category_18,0.083528
+logistic_regression,coefficient,order_region_Northern Europe,0.082903
+logistic_regression,coefficient,main_category_40,0.081891
+logistic_regression,coefficient,order_region_Southern Africa,0.081477
+logistic_regression,coefficient,order_country_China,0.081177
+logistic_regression,coefficient,order_country_República Dominicana,0.080974
+logistic_regression,coefficient,order_country_Rumania,-0.07778
+logistic_regression,coefficient,order_region_Eastern Asia,-0.07637
+logistic_regression,coefficient,order_region_Eastern Europe,0.07352
+logistic_regression,coefficient,order_country_Egipto,0.071551
+logistic_regression,coefficient,order_country_Filipinas,-0.07146
+logistic_regression,coefficient,main_department_Apparel,0.071109
+logistic_regression,coefficient,main_category_45,0.065333
+logistic_regression,coefficient,order_region_Western Europe,0.064017
+logistic_regression,coefficient,main_category_43,0.063693
+logistic_regression,coefficient,order_country_España,0.063294
+logistic_regression,coefficient,net_sales,-0.062392
+logistic_regression,coefficient,order_country_Australia,0.061262
+logistic_regression,coefficient,order_country_Argelia,0.053549
+logistic_regression,coefficient,order_region_West Asia,0.052826
+logistic_regression,coefficient,order_country_México,0.052128
+logistic_regression,coefficient,order_country_Turquía,-0.04421
+logistic_regression,coefficient,total_quantity,0.044181
+logistic_regression,coefficient,main_category_7,0.042891
+logistic_regression,coefficient,main_category_infrequent_sklearn,-0.042063
+logistic_regression,coefficient,market_LATAM,0.039405
+logistic_regression,coefficient,order_region_North Africa,-0.036557
+logistic_regression,coefficient,order_country_Argentina,-0.035958
+logistic_regression,coefficient,order_country_Nueva Zelanda,-0.035218
+logistic_regression,coefficient,order_country_Nicaragua,0.032246
+logistic_regression,coefficient,order_region_South Asia,-0.031679
+logistic_regression,coefficient,order_region_Oceania,-0.030466
+logistic_regression,coefficient,order_country_Bielorrusia,0.027446
+logistic_regression,coefficient,main_category_46,-0.027397
+logistic_regression,coefficient,main_category_48,0.027387
+logistic_regression,coefficient,order_country_India,-0.025297
+logistic_regression,coefficient,main_category_26,-0.024826
+logistic_regression,coefficient,order_country_Suiza,0.02457
+logistic_regression,coefficient,item_count,-0.024302
+logistic_regression,coefficient,main_category_12,-0.024072
+logistic_regression,coefficient,order_country_Francia,-0.023911
+logistic_regression,coefficient,profit_margin,-0.023874
+logistic_regression,coefficient,main_category_13,0.021739
+logistic_regression,coefficient,main_category_24,0.021093
+logistic_regression,coefficient,order_country_Tailandia,-0.021046
+logistic_regression,coefficient,order_country_Ucrania,-0.020395
+logistic_regression,coefficient,order_region_East of USA,0.019807
+logistic_regression,coefficient,order_country_Irán,0.019369
+logistic_regression,coefficient,category_count,0.017971
+logistic_regression,coefficient,order_country_Guatemala,0.017888
+logistic_regression,coefficient,order_country_Brasil,0.016735
+logistic_regression,coefficient,order_region_Central America,0.016707
+logistic_regression,coefficient,main_category_29,0.016272
+logistic_regression,coefficient,order_region_US Center,-0.015959
+logistic_regression,coefficient,order_region_South America,0.015128
+logistic_regression,coefficient,order_month,-0.013114
+logistic_regression,coefficient,order_country_Singapur,-0.012689
+logistic_regression,coefficient,main_department_Golf,0.012538
+logistic_regression,coefficient,main_category_17,-0.012419
+logistic_regression,coefficient,order_day_of_week,-0.011221
+logistic_regression,coefficient,order_country_Honduras,0.010498
+logistic_regression,coefficient,order_country_Italia,-0.010489
+logistic_regression,coefficient,order_country_Zimbabue,-0.0095
+logistic_regression,coefficient,main_category_9,-0.009244
+logistic_regression,coefficient,order_country_Bulgaria,-0.009225
+logistic_regression,coefficient,order_country_Japón,-0.008664
+logistic_regression,coefficient,market_USCA,0.008647
+logistic_regression,coefficient,order_region_West of USA,-0.008231
+logistic_regression,coefficient,order_region_Caribbean,0.00757
+logistic_regression,coefficient,main_category_3,-0.007272
+logistic_regression,coefficient,order_country_Nigeria,0.005577
+logistic_regression,coefficient,order_country_Alemania,-0.004489
+logistic_regression,coefficient,order_country_Dinamarca,0.00382
+logistic_regression,coefficient,order_country_Austria,0.003457
+logistic_regression,coefficient,order_country_infrequent_sklearn,-0.003388
+logistic_regression,coefficient,discount_rate,-0.002959
+logistic_regression,coefficient,order_hour,-0.001272
+logistic_regression,coefficient,order_country_Arabia Saudí,-0.000755

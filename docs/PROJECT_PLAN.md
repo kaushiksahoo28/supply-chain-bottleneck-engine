@@ -94,16 +94,21 @@ multi-item orders are not over-weighted. Sales and profit are summed per item.
 
 | Deliverable | Content |
 |---|---|
-| `src/04_train_risk_model.py` | One row per order, time-based split, saved metrics |
-| `src/05_impact_simulation.py` | Exposed sales and profit under each scenario |
-| `docs/model_report.md` | Method, results and limits |
-| `tests/test_model.py` | Leakage and split checks |
+| `src/04_risk_model.py` | One row per order, time-based split, saved metrics |
+| `src/05_impact_simulation.py` | Late rate, exposed sales and exposed profit under each scenario |
+| `docs/milestone3_modeling_summary.md` | Method, results and limits (generated) |
+| `outputs/summary/`: `model_metrics.csv`, `feature_importance.csv`, `simulation_scenarios.csv` | Saved results |
+| `tests/test_modeling.py` | Leakage, split and output checks |
 
-- **Split:** train on 2015–2016, tune on January–June 2017, test once on
-  July 2017 onward.
-- **Baselines:** the overall late rate, and a shipping-mode-only model.
-- **Scenarios:** change the promised days for First and Second Class, move orders
-  between modes, and adjust high-risk routes if Milestone 2 finds any.
+**Status: built, all gate checks pass.**
+
+- **Split:** train on 2015–2016, tune on January–June 2017, test on July 2017 onward.
+  Results are also reported before and after October 2017, when items per order fell
+  from about 3 to 1.
+- **Baselines:** a shipping-mode-only model, and the same model with a Same Day noon cutoff.
+- **Scenarios:** reset the promised days for First Class (2), Second Class (4), both, and
+  Standard Class (5). Routes are left out because Milestone 2 found no significant
+  regional differences.
 
 **Gate**
 - An automated test fails if a banned column, or anything derived from one, is
@@ -178,11 +183,10 @@ profit and sum it.
 
 - **Banned as features:** `Days for shipping (real)`, `Delivery Status`,
   `Order Status`, `shipping date (DateOrders)`, and anything derived from them.
-- **Also excluded:** profit fields, because they may not be final before
-  shipment, and raw ID columns.
+- **Also excluded:** raw customer and order IDs.
 - **Allowed:** shipping mode or scheduled days (they carry the same information),
-  destination, product, price, discount, quantity, customer segment, payment type
-  and order date parts.
+  destination, product, price, discount, quantity, customer segment, payment type,
+  order date parts, and profit margin (assumes product cost is known at order time).
 - `is_canceled` only filters training rows and is never a feature. At scoring
   time, future cancellations are unknown, so the model estimates late risk for
   orders that do ship.
