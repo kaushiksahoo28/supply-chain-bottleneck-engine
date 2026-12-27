@@ -125,10 +125,13 @@ The data has no shipping costs, so scenarios show exposure removed, not net savi
 
 | Deliverable | Content |
 |---|---|
-| `src/06_make_charts.py` → `outputs/charts/` | About five charts: late rate by mode, promised vs actual days, region comparison, exposed value, scenario results |
-| `outputs/summary/executive_summary.md` | One-page memo with findings, actions and limits |
-| `src/07_export_powerbi.py` → `data/processed/powerbi/` | Star-schema CSVs plus order risk scores |
-| `tests/test_exports.py` | PII and reconciliation checks |
+| `src/06_generate_charts.py` → `outputs/charts/` | Six charts: shipping modes, Same Day noon cutoff, regions, model comparison, simulation, monthly trend |
+| `src/07_export_powerbi.py` → `data/processed/powerbi/` | Star-schema CSVs for Power BI (git-ignored) |
+| `src/07_export_powerbi.py` → `outputs/summary/` | Small aggregated CSVs, tracked by git |
+| `outputs/summary/executive_memo.md` | Findings, recommendation, scenarios and next steps |
+| `tests/test_exports.py` | PII, completeness, reconciliation and memo checks |
+
+**Status: built, all gate checks pass.**
 
 **Gate**
 - An automated scan finds no PII columns in any export.

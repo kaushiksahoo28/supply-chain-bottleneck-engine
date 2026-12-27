@@ -21,6 +21,7 @@ SELECT
     MAX(days_shipping_actual)  AS days_shipping_actual,
     MAX(delay_days)            AS delay_days,
     MAX(late_delivery_risk)    AS is_late,
+    COUNT(*)                   AS item_count,
     SUM(order_item_total)      AS net_sales,
     SUM(order_item_profit)     AS profit
 FROM fact_order_items
@@ -120,6 +121,8 @@ CREATE OR REPLACE VIEW vw_monthly_late_trend AS
 SELECT
     d.order_month,
     COUNT(*)                                               AS shipped_orders,
+    ROUND(AVG(o.item_count), 2)                            AS items_per_order,
+    ROUND(AVG(o.net_sales), 2)                             AS net_sales_per_order,
     SUM(o.is_late)                                         AS late_orders,
     ROUND(100 * AVG(o.is_late), 2)                         AS late_rate_pct,
     SUM(CASE WHEN o.is_late = 1 THEN o.net_sales ELSE 0 END) AS exposed_net_sales,

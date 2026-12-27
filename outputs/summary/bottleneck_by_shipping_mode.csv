@@ -1,0 +1,5 @@
+shipping_mode,shipped_orders,scheduled_days,avg_actual_days,avg_delay_days,delay_variance,late_orders,late_rate_pct,exposed_net_sales,exposed_profit
+First Class,9602,1,2.00,1.00,0.0,9602,100.00,4860949.70,616596.73
+Second Class,12256,2,4.00,2.00,2.0,9803,79.99,4918062.75,564534.48
+Same Day,3407,0,0.48,0.48,0.25,1648,48.37,787236.72,84286.52
+Standard Class,37632,4,3.99,-0.01,2.01,14995,39.85,7516305.94,874633.95

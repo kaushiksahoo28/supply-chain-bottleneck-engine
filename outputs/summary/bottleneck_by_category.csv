@@ -1,0 +1,52 @@
+department_id,department_name,category_id,category_name,shipped_orders,late_orders,late_rate_pct,exposed_net_sales,exposed_profit
+7,Fan Shop,45,Fishing,14527,8330,57.34,3419519.14,409637.35
+4,Apparel,17,Cleats,19534,11228,57.48,2181928.50,269760.45
+7,Fan Shop,43,Camping & Hiking,11787,6719,57.00,2018201.97,218471.12
+3,Footwear,9,Cardio Equipment,10857,6206,57.16,1802598.51,197405.59
+5,Golf,24,Women's Apparel,17088,9723,56.90,1545062.00,182776.26
+7,Fan Shop,48,Water Sports,13174,7568,57.45,1534858.58,179482.80
+7,Fan Shop,46,Indoor/Outdoor Games,15912,9113,57.27,1422487.56,169980.18
+4,Apparel,18,Men's Footwear,17954,10247,57.07,1415515.09,166591.35
+5,Golf,29,Shop By Sport,9700,5582,57.55,648153.86,76671.22
+10,Technology,64,Computers,425,224,52.71,301597.50,36494.92
+10,Technology,62,Cameras,562,344,61.21,139682.70,18385.28
+6,Outdoors,68,Garden,466,270,57.94,128689.95,21636.96
+6,Outdoors,37,Electronics,1920,1122,58.44,128472.69,15621.15
+4,Apparel,66,Crafts,458,271,59.17,112398.20,16694.17
+4,Apparel,63,Children's Clothing,622,348,55.95,111499.43,17710.85
+5,Golf,26,Girls' Apparel,1128,659,58.42,71342.33,9674.80
+4,Apparel,76,Women's Clothing,631,367,58.16,71143.19,11587.04
+6,Outdoors,40,Accessories,1670,999,59.82,68902.39,9452.50
+6,Outdoors,35,Golf Gloves,1023,598,58.46,60078.03,6966.01
+2,Fitness,73,Sporting Goods,336,198,58.93,58378.82,7183.98
+9,Discs Shop,71,Music,417,248,59.47,58342.51,8003.83
+3,Footwear,13,Electronics,1057,617,58.37,57048.73,7321.87
+10,Technology,65,Consumer Electronics,409,238,58.19,54040.27,6159.06
+12,Health and Beauty,69,Health and Beauty,346,202,58.38,53347.91,7574.99
+6,Outdoors,33,Golf Shoes,501,291,58.08,53339.63,8441.55
+6,Outdoors,38,Kids' Golf Clubs,348,199,57.18,48728.16,5940.57
+2,Fitness,3,Baseball & Softball,603,347,57.55,45199.49,7025.66
+3,Footwear,12,Boxing & MMA,400,237,59.25,43496.05,4160.53
+9,Discs Shop,67,DVDs,459,259,56.43,38168.11,3041.61
+6,Outdoors,36,Golf Balls,1373,787,57.32,37845.48,4347.67
+6,Outdoors,41,Trade-In,917,534,58.23,35425.77,4604.93
+7,Fan Shop,44,Hunting & Shooting,420,245,58.33,27944.01,1897.03
+3,Footwear,10,Strength Training,109,64,58.72,24395.74,-1428.88
+2,Fitness,7,Hockey,583,327,56.09,23009.75,2782.72
+2,Fitness,6,Tennis & Racquet,313,182,58.15,22649.88,4407.98
+11,Pet Shop,72,Pet Supplies,472,290,61.44,22005.62,2263.72
+2,Fitness,5,Lacrosse,327,205,62.69,21755.84,2265.68
+4,Apparel,70,Men's Clothing,198,113,57.07,21402.32,1341.41
+6,Outdoors,31,Women's Golf Clubs,170,97,57.06,20832.22,3579.64
+6,Outdoors,30,Men's Golf Clubs,272,135,49.63,20100.29,2608.77
+3,Footwear,11,Fitness Accessories,294,174,59.18,18073.93,3760.44
+9,Discs Shop,75,Video Games,804,455,56.59,16216.13,1003.82
+6,Outdoors,32,Golf Apparel,428,229,53.50,16054.60,2131.78
+2,Fitness,4,Basketball,62,35,56.45,14577.13,-150.71
+2,Fitness,2,Soccer,134,74,55.22,13393.29,2173.91
+3,Footwear,16,As Seen on TV!,66,39,59.09,11541.33,-106.41
+6,Outdoors,34,Golf Bags & Carts,61,42,68.85,6470.63,997.87
+8,Book Shop,59,Books,391,229,58.57,6410.10,541.25
+4,Apparel,60,Baby,198,109,55.05,5785.19,381.48
+7,Fan Shop,74,Toys,507,291,57.40,3010.93,545.81
+9,Discs Shop,61,CDs,263,141,53.61,1433.63,248.12

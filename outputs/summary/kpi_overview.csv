@@ -1,0 +1,2 @@
+total_orders,total_items,total_net_sales,total_profit,canceled_orders,canceled_rate_pct,shipped_orders,shipped_net_sales,shipped_profit,late_orders,late_rate_pct,exposed_net_sales,exposed_profit,exposed_sales_share_pct
+65752,180519,33054402.04,3966902.97,2855,4.34,62897,31644664.75,3806420.63,36048,57.31,18082555.11,2140051.68,57.14

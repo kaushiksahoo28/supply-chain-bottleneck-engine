@@ -1,0 +1,87 @@
+# Executive Memo: Late Deliveries Are a Promise Problem
+
+**Decision needed:** whether to reset the delivery promises for First Class (1 to 2 days)
+and Second Class (2 to 4 days).
+
+## Bottom line
+
+57.31% of the 62,897 shipped orders from January 2015 to January 2018 arrived late. The
+main cause is that two shipping modes promise faster delivery than they achieve. Resetting
+those two promises would lower the measured late rate to 34.26%. It would not make any order
+arrive sooner.
+
+Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. We call this
+value "exposed": it is attached to late orders, but it is not proven lost revenue.
+
+## What we found
+
+**1. Shipping mode is the bottleneck.** First Class promises 1 day and always takes 2.
+Second Class takes as long as Standard Class but promises half the time.
+
+| Shipping mode | Promised days | Actual days (average) | Late rate | Exposed net sales | Exposed profit |
+|---|---|---|---|---|---|
+| First Class | 1 | 2.00 | 100.00% | 4.86M | 0.62M |
+| Second Class | 2 | 4.00 | 79.99% | 4.92M | 0.56M |
+| Same Day | 0 | 0.48 | 48.37% | 0.79M | 0.08M |
+| Standard Class | 4 | 3.99 | 39.85% | 7.52M | 0.87M |
+
+![Promised and actual days by shipping mode](../charts/01_shipping_mode_bottleneck.png)
+
+**2. Same Day works only before noon.** All 1,759 Same Day orders placed before 12:00 were on
+time. All 1,648 placed from 12:00 were late.
+
+**3. Geography is not the cause.** Regional late rates run from 52.6% to 60.0%, and the
+differences are consistent with chance (p = 0.10).
+
+**4. Orders became smaller in October 2017, but the late rate barely moved.** Items per order
+fell from 3.01 in September to 1.07 in October. Net sales per order fell from 596 in
+September 2017 to 140 in January 2018. The cause is unknown.
+
+## Flagging risky orders: use the simple rule
+
+We tested four ways to predict late delivery using only what is known when an order is placed.
+The test covered 13,071 orders from July 2017 onward.
+
+| Model | ROC-AUC | PR-AUC (ties averaged) | Brier score (lower is better) |
+|---|---|---|---|
+| Shipping mode only | 0.746 | 0.839 | 0.187 |
+| **Shipping mode + Same Day noon cutoff** | 0.777 | 0.859 | 0.173 |
+| Logistic regression | 0.778 | 0.859 | 0.174 |
+| Gradient boosting | 0.781 | 0.861 | 0.174 |
+
+We recommend the **shipping mode + noon cutoff rule**. Gradient boosting adds only 0.004
+ROC-AUC, which is within the margin of error. Within Second Class and Standard Class it
+scores 0.50 and 0.51, close to guessing. The simple rule is as accurate and easier to explain
+and run.
+
+## What resetting promises would do
+
+| Scenario | Late rate | Late orders removed | Exposed net sales removed | Exposed profit removed |
+|---|---|---|---|---|
+| A: First Class, 1 to 2 days | 42.05% | 9,602 | 4.86M | 0.62M |
+| B: Second Class, 2 to 4 days | 49.53% | 4,895 | 2.45M | 0.29M |
+| **C: A and B together** | 34.26% | 14,497 | 7.31M | 0.90M |
+| D: Standard Class, 4 to 5 days | 45.46% | 7,458 | 3.72M | 0.44M |
+
+**These figures are SLA exposure reduction, not cost savings.** The data has no shipping
+costs, and we did not model how customers would react to longer promises.
+
+**Scenario B is only a partial fix.** Second Class would still miss a 4-day promise about 40%
+of the time, because its delivery times vary widely.
+
+## Recommended next steps
+
+1. **Check the noon cutoff with dispatch.** The pattern is unusually exact, so confirm that it
+   reflects a real process. If it does, stop offering Same Day after noon.
+2. **Audit carrier commitments** for First and Second Class. Find out whether the promise or
+   the service is wrong before changing either.
+3. **Pilot scenario A first.** First Class always takes 2 days, so a 2-day promise would have
+   been met every time. Track order volume and cancellations during the pilot.
+4. **Investigate why Second Class times vary**, using carrier and warehouse data.
+5. **Collect carrier cost data** before estimating any return on investment.
+
+## Sources
+
+Tables are in `outputs/summary/`, charts in `outputs/charts/`, and the modeling method in
+`docs/milestone3_modeling_summary.md`. Canceled orders are excluded from all figures.
+Amounts are in the dataset's currency unit.
