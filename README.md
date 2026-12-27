@@ -65,12 +65,12 @@ close to guessing, so the extra complexity adds nothing useful.
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420, "nodeSpacing": 40, "rankSpacing": 45}}}%%
 flowchart TB
-    RAW[("<b>Raw data</b><br/>DataCo Supply Chain CSV<br/>180,519 rows, latin-1, git-ignored")]
-    M1["<b>Milestone 1: Audit and clean</b><br/>src/01_data_audit.py → src/02_clean_data.py<br/>→ orders_clean.csv<br/>PII dropped, 7,754 canceled rows flagged"]
-    M2["<b>Milestone 2: MySQL 8 star schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
-    M3["<b>Milestone 3: Risk model and simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
-    M4["<b>Milestone 4: Outputs and delivery</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md"]
-    QA{{"<b>Automated quality gate</b><br/>pytest: 158 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, docs"}}
+    RAW[("<b>Raw Data</b><br/>DataCo Supply Chain CSV<br/>180,519 rows, latin-1, git-ignored")]
+    M1["<b>1. Audit & Clean</b><br/>src/01_data_audit.py → src/02_clean_data.py<br/>→ orders_clean.csv<br/>PII dropped, 7,754 canceled rows flagged"]
+    M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
+    M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
+    M4["<b>4. Charts & Exports</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md"]
+    QA{{"<b>Automated Quality Gate</b><br/>pytest: 158 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, docs"}}
 
     RAW --> M1
     M1 --> M2 & M3
