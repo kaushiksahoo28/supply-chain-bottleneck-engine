@@ -127,3 +127,23 @@ def test_readme_findings(modes):
         f"to {scenarios.loc['C', 'projected_late_rate_pct']:.2f}%",
     ]
     assert [e for e in expected if e not in text] == []
+
+
+def test_text_never_claims_to_know_arrival():
+    """The data ends at the shipping date, so nothing may say an order arrived late."""
+    claim = re.compile(r"(arriv\w*|deliver\w*)\s+(late|sooner|faster)", re.I)
+    pages = ROOT / "dashboard" / "DeliveryBottleneck.Report" / "definition" / "pages"
+    files = [
+        README, KPI_SPEC, MEMO,
+        ROOT / "src" / "05_impact_simulation.py", ROOT / "src" / "06_generate_charts.py",
+        *pages.rglob("*.json"),
+    ]
+    assert len(files) > 20
+    found = {f.name: m.group() for f in files if (m := claim.search(f.read_text("utf-8")))}
+    assert found == {}
+
+
+def test_late_is_defined_in_readme_and_kpi_spec():
+    for document in (README, KPI_SPEC):
+        text = " ".join(document.read_text(encoding="utf-8").split())
+        assert text.count("The data has no arrival dates") == 1, document.name

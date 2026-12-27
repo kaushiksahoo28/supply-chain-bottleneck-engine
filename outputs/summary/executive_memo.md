@@ -1,14 +1,14 @@
-# Executive Memo: Late Deliveries Are a Promise Problem
+# Executive Memo: Late Shipping Is a Promise Problem
 
-**Decision needed:** whether to reset the delivery promises for First Class (1 to 2 days)
+**Decision needed:** whether to reset the shipping promises for First Class (1 to 2 days)
 and Second Class (2 to 4 days).
 
 ## Bottom line
 
-57.31% of the 62,897 shipped orders from January 2015 to January 2018 arrived late. The
-main cause is that two shipping modes promise faster delivery than they achieve. Resetting
-those two promises would lower the measured late rate to 34.26%. It would not make any order
-arrive sooner.
+57.31% of the 62,897 orders shipped from January 2015 to January 2018 shipped late, meaning
+after the promised number of days. The data does not record when orders arrived. The main cause
+is that two shipping modes promise faster shipping than they achieve. Resetting those two
+promises would lower the measured late rate to 34.26%. It would not make any order ship sooner.
 
 Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. We call this
 value "exposed": it is attached to late orders, but it is not proven lost revenue.
@@ -41,7 +41,7 @@ September 2017 to 140 in January 2018. The cause is unknown.
 
 ## Flagging risky orders: use the simple rule
 
-We tested four ways to predict late delivery using only what is known when an order is placed.
+We tested four ways to predict late shipping using only what is known when an order is placed.
 The test covered 13,071 orders from July 2017 onward.
 
 | Model | ROC-AUC | PR-AUC (ties averaged) | Brier score (lower is better) |
@@ -69,7 +69,7 @@ and run. Its noon split relies on the fixed 12-hour shipping time described abov
 costs, and we did not model how customers would react to longer promises.
 
 **Scenario B is only a partial fix.** Second Class would still miss a 4-day promise about 40%
-of the time, because its delivery times vary widely.
+of the time, because its shipping times vary widely.
 
 ## Recommended next steps
 

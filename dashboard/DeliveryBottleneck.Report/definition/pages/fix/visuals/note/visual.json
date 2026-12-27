@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Promise alignment, not cost savings: no order arrives sooner, and customer reaction is not modeled.  |  The timing data is unusually regular and may be simulated. Test on real timestamps first.",
+                    "value": "Promise alignment, not cost savings: no order ships sooner, and customer reaction is not modeled.  |  The timing data is unusually regular and may be simulated. Test on real timestamps first.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"

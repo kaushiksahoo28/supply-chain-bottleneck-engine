@@ -100,7 +100,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Net sales exposed to late delivery'"
+                  "Value": "'Net sales on orders shipped late'"
                 }
               }
             },

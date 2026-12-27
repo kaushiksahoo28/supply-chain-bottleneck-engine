@@ -1,14 +1,18 @@
 # End-to-End Supply Chain Delivery Bottleneck & Late-Delivery Risk Engine
 
-**57.31% of 62,897 shipped orders arrived late. The main cause is not slow regions or products.
-Two shipping modes promise faster delivery than they achieve.**
+**57.31% of 62,897 orders shipped late. The main cause is not slow regions or products.
+Two shipping modes promise faster shipping than they achieve.**
+
+**What "late" means here:** an order shipped late if the days from its order date to its shipping
+date were more than the promised days. The data has no arrival dates, so it cannot show when an
+order reached the customer.
 
 This project takes 180,519 raw order items through cleaning, a MySQL star schema, a
-leakage-free risk model and a delivery-promise simulation. It ends with an
+leakage-free risk model and a shipping-promise simulation. It ends with an
 [executive memo](outputs/summary/executive_memo.md) and a three-page Power BI dashboard.
 
 **Recommendation:** match the First and Second Class promises to actual performance. That would
-lower the measured late rate from 57.31% to 34.26%, without any order arriving sooner.
+lower the measured late rate from 57.31% to 34.26%, without any order shipping sooner.
 
 ## Dashboard
 
@@ -28,13 +32,13 @@ lower the measured late rate from 57.31% to 34.26%, without any order arriving s
 | **A simple rule matches gradient boosting** | ROC-AUC of 0.777 against 0.781, a gap within the margin of error |
 
 Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. This is value
-exposed to late delivery, not proven lost revenue.
+attached to orders that shipped late, not proven lost revenue.
 
 ## Charts
 
 ### Where the bottleneck is
 
-![Promised and actual delivery days, and late rate, by shipping mode](outputs/charts/01_shipping_mode_bottleneck.png)
+![Promised and actual shipping days, and late rate, by shipping mode](outputs/charts/01_shipping_mode_bottleneck.png)
 
 ![Same Day orders by hour placed, on time before noon and late from noon](outputs/charts/02_same_day_noon_cutoff.png)
 
@@ -194,7 +198,7 @@ Python (pandas, scikit-learn, SciPy, Matplotlib), MySQL 8, Power BI (DAX, Power 
 
 - **Exposure, not savings.** The data has no carrier or shipping costs. The simulation shows how
   much value would no longer be tied to late orders, not net cost savings.
-- **Promises, not speed.** No order arrives sooner in any scenario, and customers' reaction to
+- **Promises, not speed.** No order ships sooner in any scenario, and customers' reaction to
   longer promises is not modeled.
 - **Second Class is only partly fixed.** It would still miss a 4-day promise about 40% of the time.
 - **The noon cutoff is a date-counting effect.** Every Same Day order ships exactly 12 hours after
