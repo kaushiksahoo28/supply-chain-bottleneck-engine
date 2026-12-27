@@ -46,6 +46,8 @@ SUMMARY_FILES = [
     "bottleneck_by_category.csv",
     "monthly_late_trend.csv",
     "same_day_by_order_hour.csv",
+    "monthly_late_change.csv",
+    "category_rank_by_department.csv",
 ]
 FORBIDDEN_COLUMN = re.compile(
     r"^customer_id$|email|password|fname|lname|street|zip_?code|latitude|longitude"

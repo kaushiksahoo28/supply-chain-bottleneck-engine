@@ -239,6 +239,54 @@ def test_same_day_hours_match_csv(query, shipped_orders):
         assert float(late_rate) == pytest.approx(orders.mean() * 100, abs=0.0051)
 
 
+def test_monthly_change_matches_csv(query, shipped_orders):
+    late = shipped_orders.groupby(shipped_orders["order_date"].dt.strftime("%Y-%m"))[
+        "late_delivery_risk"
+    ]
+    orders, rate = late.size(), late.mean() * 100
+    expected = pd.DataFrame(
+        {
+            "shipped_orders": orders,
+            "previous_shipped_orders": orders.shift(),
+            "shipped_orders_change": orders.diff(),
+            "shipped_orders_change_pct": orders.pct_change() * 100,
+            "late_rate_pct": rate,
+            "previous_late_rate_pct": rate.shift(),
+            "late_rate_change_pp": rate.diff(),
+        }
+    )
+    rows = query(
+        f"SELECT order_month, {', '.join(expected)} FROM vw_monthly_late_change "
+        "ORDER BY order_month"
+    )
+    assert [row[0] for row in rows] == list(expected.index)
+    assert rows[0][2:5] == (None, None, None) and rows[0][6:] == (None, None)
+    for month, *values in rows:
+        got = [float("nan") if v is None else float(v) for v in values]
+        assert got == pytest.approx(list(expected.loc[month]), abs=0.0051, nan_ok=True), month
+
+
+def test_category_rank_matches_csv(query, shipped_items):
+    late = shipped_items[shipped_items["late_delivery_risk"] == 1]
+    sales = late.groupby(["department_id", "category_id"])["order_item_total"].sum().round(2)
+    departments = sales.groupby("department_id")
+    rank = departments.rank(method="min", ascending=False)
+    total = departments.transform("sum")
+    rows = query(
+        "SELECT department_id, category_id, exposed_net_sales, rank_in_department, "
+        "department_exposed_net_sales, share_of_department_pct "
+        "FROM vw_category_rank_by_department"
+    )
+    assert {row[:2] for row in rows} == set(sales.index)
+    assert len(rows) == len(sales)
+    for department, category, exposed, position, department_total, share in rows:
+        key = (department, category)
+        assert float(exposed) == pytest.approx(sales[key], abs=0.01), key
+        assert position == rank[key], key
+        assert float(department_total) == pytest.approx(total[key], abs=0.01), key
+        assert float(share) == pytest.approx(100 * sales[key] / total[key], abs=0.0051), key
+
+
 def test_shipping_mode_delay_figures(query, shipped_orders):
     rows = query(
         "SELECT shipping_mode, scheduled_days, avg_actual_days, avg_delay_days, "

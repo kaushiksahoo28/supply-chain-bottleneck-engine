@@ -143,3 +143,52 @@ FROM vw_shipped_orders AS o
 JOIN dim_shipping_mode AS m ON m.shipping_mode_key = o.shipping_mode_key
 WHERE m.shipping_mode = 'Same Day'
 GROUP BY o.order_hour;
+
+-- Change from the previous order month. The first month has nothing to compare with,
+-- so its previous and change columns are NULL. Rates are subtracted before rounding.
+CREATE OR REPLACE VIEW vw_monthly_late_change AS
+WITH monthly AS (
+    SELECT
+        order_month,
+        shipped_orders,
+        100 * late_orders / shipped_orders                 AS late_rate
+    FROM vw_monthly_late_trend
+),
+with_previous AS (
+    SELECT
+        order_month,
+        shipped_orders,
+        late_rate,
+        LAG(shipped_orders) OVER (ORDER BY order_month)    AS previous_shipped_orders,
+        LAG(late_rate) OVER (ORDER BY order_month)         AS previous_late_rate
+    FROM monthly
+)
+SELECT
+    order_month,
+    shipped_orders,
+    previous_shipped_orders,
+    shipped_orders - previous_shipped_orders               AS shipped_orders_change,
+    ROUND(100 * (shipped_orders - previous_shipped_orders)
+        / previous_shipped_orders, 2)                      AS shipped_orders_change_pct,
+    ROUND(late_rate, 2)                                    AS late_rate_pct,
+    ROUND(previous_late_rate, 2)                           AS previous_late_rate_pct,
+    ROUND(late_rate - previous_late_rate, 2)               AS late_rate_change_pp
+FROM with_previous;
+
+-- Rank 1 is the category with the most exposed net sales in its department.
+CREATE OR REPLACE VIEW vw_category_rank_by_department AS
+SELECT
+    department_id,
+    department_name,
+    category_id,
+    category_name,
+    exposed_net_sales,
+    RANK() OVER (
+        PARTITION BY department_id ORDER BY exposed_net_sales DESC
+    )                                                      AS rank_in_department,
+    SUM(exposed_net_sales) OVER (PARTITION BY department_id)
+                                                           AS department_exposed_net_sales,
+    ROUND(100 * exposed_net_sales
+        / SUM(exposed_net_sales) OVER (PARTITION BY department_id), 2)
+                                                           AS share_of_department_pct
+FROM vw_bottleneck_by_category;

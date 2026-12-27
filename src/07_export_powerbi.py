@@ -50,6 +50,11 @@ SUMMARY_EXPORTS = {
         "CAST(late_rate_pct AS DOUBLE) AS late_rate_pct "
         "FROM vw_same_day_by_order_hour ORDER BY order_hour"
     ),
+    "monthly_late_change.csv": "SELECT * FROM vw_monthly_late_change ORDER BY order_month",
+    "category_rank_by_department.csv": (
+        "SELECT * FROM vw_category_rank_by_department "
+        "ORDER BY department_id, rank_in_department, category_id"
+    ),
 }
 
 
@@ -67,7 +72,10 @@ def fetch(connection, sql: str) -> pd.DataFrame:
     with connection.cursor() as cursor:
         cursor.execute(sql)
         columns = [c[0] for c in cursor.description]
-        return pd.DataFrame(cursor.fetchall(), columns=columns)
+        df = pd.DataFrame(cursor.fetchall(), columns=columns, dtype=object)
+    # Columns with NULL stay as objects, so their whole numbers are not saved as 1713.0.
+    complete = [c for c in df if df[c].notna().all()]
+    return df.astype({c: df[c].infer_objects().dtype for c in complete})
 
 
 def save(df: pd.DataFrame, path: Path, encoding: str) -> None:

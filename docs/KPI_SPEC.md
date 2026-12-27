@@ -129,6 +129,29 @@ has no shipping costs, and customers' reaction to longer promises is not modeled
 | `vw_bottleneck_by_category` | Department and category | Late rate and exposed value | `bottleneck_by_category.csv` |
 | `vw_monthly_late_trend` | Order month | Orders, items and net sales per order, late rate, exposed value | `monthly_late_trend.csv` |
 | `vw_same_day_by_order_hour` | Hour of day, 0 to 23 | Shipped orders, late orders and late rate of Same Day orders by the hour they were placed | `same_day_by_order_hour.csv` |
+| `vw_monthly_late_change` | Order month | Change in shipped orders and late rate from the month before | `monthly_late_change.csv` |
+| `vw_category_rank_by_department` | Category | Rank by exposed net sales within its department, and its share of the department | `category_rank_by_department.csv` |
+
+**Month-over-month change** (`vw_monthly_late_change`)
+
+| Column | Formula |
+|---|---|
+| `shipped_orders_change` | Shipped orders − shipped orders in the month before |
+| `shipped_orders_change_pct` | `shipped_orders_change` ÷ shipped orders in the month before |
+| `late_rate_change_pp` | Late rate − late rate in the month before, in percentage points |
+
+- The first month has no earlier month, so its previous and change columns are empty.
+- The late-rate change is rounded after subtracting, so it can differ by 0.01 from the
+  difference between the two rounded rates.
+
+**Category rank** (`vw_category_rank_by_department`)
+
+| Column | Formula |
+|---|---|
+| `rank_in_department` | Position by exposed net sales within the department. 1 is the highest, and ties share a rank. |
+| `share_of_department_pct` | Category exposed net sales ÷ department exposed net sales |
+
+**Notes**
 
 - **Category order counts do not add up to the total**, because an order with several
   categories counts once in each. Sales and profit do add up.
