@@ -53,7 +53,7 @@ def test_kpi_spec_covers_every_view():
     sql = (ROOT / "sql" / "02_bottleneck_views.sql").read_text(encoding="utf-8")
     text = KPI_SPEC.read_text(encoding="utf-8")
     views = re.findall(r"CREATE OR REPLACE VIEW (\w+)", sql)
-    assert len(views) == 6
+    assert len(views) == 7
     for view in views:
         assert f"`{view}`" in text
 

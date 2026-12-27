@@ -79,11 +79,11 @@ Source: `vw_bottleneck_by_shipping_mode`, saved as
 | | |
 |---|---|
 | Definition | A Same Day order placed at or after 12:00 is predicted late. One placed before 12:00 is predicted on time. |
-| Formula | `shipping_mode = 'Same Day' AND order hour >= 12` |
+| Formula | `shipping_mode = 'Same Day' AND order_hour >= 12` |
 | Grain | Order |
 | Why it works | Every Same Day order ships exactly 12 hours after it is placed. From noon, that falls on the next calendar day, which counts as late. |
 | Evidence | 1,759 orders before noon, 0% late; 1,648 orders from noon, 100% late |
-| Source | `outputs/summary/same_day_by_order_hour.csv`, built from the cleaned CSV because the warehouse stores dates without times |
+| Source | `vw_same_day_by_order_hour`, saved as `outputs/summary/same_day_by_order_hour.csv` |
 | Exclusions | Canceled orders |
 
 **Recommended risk score:** the late rate of the order's shipping mode in the training period,
@@ -128,6 +128,7 @@ has no shipping costs, and customers' reaction to longer promises is not modeled
 | `vw_bottleneck_by_market_region` | Market and region | Late rate, average delay, exposed value | `bottleneck_by_market_region.csv` |
 | `vw_bottleneck_by_category` | Department and category | Late rate and exposed value | `bottleneck_by_category.csv` |
 | `vw_monthly_late_trend` | Order month | Orders, items and net sales per order, late rate, exposed value | `monthly_late_trend.csv` |
+| `vw_same_day_by_order_hour` | Hour of day, 0 to 23 | Shipped orders, late orders and late rate of Same Day orders by the hour they were placed | `same_day_by_order_hour.csv` |
 
 - **Category order counts do not add up to the total**, because an order with several
   categories counts once in each. Sales and profit do add up.

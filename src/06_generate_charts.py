@@ -1,6 +1,6 @@
 """Milestone 4: generate the six portfolio charts in outputs/charts/.
 
-Figures come from the MySQL views, the cleaned CSV and the saved Milestone 3 results,
+Figures come from the MySQL views and the saved Milestone 3 results,
 and every number shown is formatted from that data.
 
 Run src/03_load_mysql.py, src/04_risk_model.py and src/05_impact_simulation.py first.
@@ -81,7 +81,6 @@ def load_data() -> dict[str, pd.DataFrame]:
         for column in df:
             if isinstance(df[column].iloc[0], Decimal):
                 df[column] = df[column].astype(float)
-    data["same_day_by_order_hour"] = exporter.same_day_by_order_hour()
     data["model_metrics"] = pd.read_csv(SUMMARY / "model_metrics.csv")
     data["simulation"] = pd.read_csv(SUMMARY / "simulation_scenarios.csv")
     return data

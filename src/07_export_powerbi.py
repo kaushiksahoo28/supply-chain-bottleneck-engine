@@ -17,7 +17,6 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-CLEAN_PATH = ROOT / "data" / "processed" / "orders_clean.csv"
 POWERBI = ROOT / "data" / "processed" / "powerbi"
 SUMMARY = ROOT / "outputs" / "summary"
 
@@ -46,6 +45,11 @@ SUMMARY_EXPORTS = {
         "SELECT * FROM vw_bottleneck_by_category ORDER BY exposed_net_sales DESC"
     ),
     "monthly_late_trend.csv": "SELECT * FROM vw_monthly_late_trend ORDER BY order_month",
+    "same_day_by_order_hour.csv": (
+        "SELECT order_hour, shipped_orders, late_orders, "
+        "CAST(late_rate_pct AS DOUBLE) AS late_rate_pct "
+        "FROM vw_same_day_by_order_hour ORDER BY order_hour"
+    ),
 }
 
 
@@ -66,21 +70,6 @@ def fetch(connection, sql: str) -> pd.DataFrame:
         return pd.DataFrame(cursor.fetchall(), columns=columns)
 
 
-def same_day_by_order_hour() -> pd.DataFrame:
-    """The warehouse stores dates without times, so this reads the cleaned CSV."""
-    items = pd.read_csv(CLEAN_PATH, parse_dates=["order_date"])
-    kept = (items["is_canceled"] == 0) & (items["shipping_mode"] == "Same Day")
-    orders = items[kept].drop_duplicates("order_id")
-    hours = (
-        orders.groupby(orders["order_date"].dt.hour.rename("order_hour"))
-        ["late_delivery_risk"]
-        .agg(shipped_orders="size", late_orders="sum")
-        .reset_index()
-    )
-    hours["late_rate_pct"] = (100 * hours["late_orders"] / hours["shipped_orders"]).round(2)
-    return hours
-
-
 def save(df: pd.DataFrame, path: Path, encoding: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False, encoding=encoding)
@@ -97,7 +86,6 @@ def main() -> None:
             save(fetch(connection, sql), SUMMARY / name, "utf-8")
     finally:
         connection.close()
-    save(same_day_by_order_hour(), SUMMARY / "same_day_by_order_hour.csv", "utf-8")
 
 
 if __name__ == "__main__":

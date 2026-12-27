@@ -16,6 +16,7 @@ CREATE OR REPLACE VIEW vw_shipped_orders AS
 SELECT
     order_id,
     MAX(order_date_key)        AS order_date_key,
+    MAX(order_hour)            AS order_hour,
     MAX(shipping_mode_key)     AS shipping_mode_key,
     MAX(destination_key)       AS destination_key,
     MAX(days_shipping_actual)  AS days_shipping_actual,
@@ -130,3 +131,15 @@ SELECT
 FROM vw_shipped_orders AS o
 JOIN dim_date AS d ON d.date_key = o.order_date_key
 GROUP BY d.order_month;
+
+-- Same Day orders by the hour they were placed. Shows the noon cutoff.
+CREATE OR REPLACE VIEW vw_same_day_by_order_hour AS
+SELECT
+    o.order_hour,
+    COUNT(*)                                               AS shipped_orders,
+    SUM(o.is_late)                                         AS late_orders,
+    ROUND(100 * AVG(o.is_late), 2)                         AS late_rate_pct
+FROM vw_shipped_orders AS o
+JOIN dim_shipping_mode AS m ON m.shipping_mode_key = o.shipping_mode_key
+WHERE m.shipping_mode = 'Same Day'
+GROUP BY o.order_hour;
