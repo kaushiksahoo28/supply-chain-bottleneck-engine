@@ -304,8 +304,8 @@ def simulation_chart(data: dict) -> None:
         "D": "D: Standard Class\n4 to 5 days",
     }
     fig, (rate, profit) = new_figure(
-        "Promises that match actual performance would cut the late rate most",
-        f"Resetting First and Second Class together takes the late rate from {baseline:.2f}% "
+        "Promises that match actual performance cut the simulated late rate most",
+        f"In a simulation, resetting First and Second Class takes the late rate from {baseline:.2f}% "
         f"to {best['projected_late_rate_pct']:.2f}%, without any order shipping sooner.",
         5.8,
         (1, 2),

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Fix: realistic promises cut the late rate from 57% to 34%",
+                    "value": "Fix: in a simulation, realistic promises take the late rate from 57% to 34%",
                     "textStyle": {
                       "fontSize": "18pt",
                       "color": "#191919",

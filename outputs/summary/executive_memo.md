@@ -1,14 +1,19 @@
 # Executive Memo: Late Shipping Is a Promise Problem
 
-**Decision needed:** whether to reset the shipping promises for First Class (1 to 2 days)
-and Second Class (2 to 4 days).
+**Decision needed:** whether to check the timing data and audit carrier commitments, then pilot a
+2-day promise for First Class. What to do with Second Class comes after that.
 
 ## Bottom line
 
 57.31% of the 62,897 orders shipped from January 2015 to January 2018 shipped late, meaning
 after the promised number of days. The data does not record when orders arrived. The main cause
-is that two shipping modes promise faster shipping than they achieve. Resetting those two
-promises would lower the measured late rate to 34.26%. It would not make any order ship sooner.
+is that two shipping modes promise faster shipping than they achieve.
+
+In a simulation, resetting those two promises takes the measured late rate from 57.31% to 34.26%.
+This is not a promised improvement, and no order would ship sooner.
+
+The shipping times are so regular that the data may be simulated or simplified, so the first step
+is to check them against real timestamps.
 
 Late orders carry 18.08M of 31.64M in net sales and 2.14M of 3.81M in profit. We call this
 value "exposed": it is attached to late orders, but it is not proven lost revenue.
@@ -83,14 +88,15 @@ The data has no shipping costs or fees, so it cannot show which option is best.
 
 ## Recommended next steps
 
-1. **Check the timing data first.** Same Day always takes exactly 12 hours, First Class exactly
-   48, and the other two modes a whole number of days. Records this regular may be simulated or
-   simplified, so confirm the findings with real shipment timestamps. Then decide whether Same
-   Day should mean the same date or a set number of hours.
+1. **Check the timing data** against real shipment timestamps. Same Day always takes exactly 12
+   hours, First Class exactly 48, and the other two modes a whole number of days. Records this
+   regular may be simulated or simplified, so confirm the findings before acting on them. Then
+   decide whether Same Day should mean the same date or a set number of hours.
 2. **Audit carrier commitments** for First and Second Class. Find out whether the promise or
    the service is wrong before changing either.
-3. **Pilot scenario A first.** First Class always takes 2 days, so a 2-day promise would have
-   been met every time. Track order volume and cancellations during the pilot.
+3. **Pilot First Class at 2 days** (scenario A). First Class always takes 2 days, so a 2-day
+   promise would have been met every time in this data. Track order volume and cancellations
+   during the pilot.
 4. **Decide what to do with Second Class:** merge it, reprice it or make it faster. First collect
    shipping costs, fees, and carrier and warehouse data to find out why its times vary.
 

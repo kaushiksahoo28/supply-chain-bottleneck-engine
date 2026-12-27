@@ -121,6 +121,32 @@ def test_second_class_options(document, modes):
     assert "no shipping costs or fees" in text
 
 
+def test_next_steps_are_in_the_same_order_everywhere():
+    """README, memo and dashboard must give the same four steps in the same order."""
+    note = (
+        ROOT / "dashboard" / "DeliveryBottleneck.Report" / "definition" / "pages" / "fix"
+        / "visuals" / "note" / "visual.json"
+    )
+    steps = {
+        README: ["Check the timing data", "Audit carrier", "Pilot First Class at 2 days",
+                 "Decide what to do with Second Class"],
+        note: ["check timing data", "audit carriers", "pilot First Class at 2 days",
+               "decide on Second Class"],
+    }
+    steps[MEMO] = steps[README]
+    for document, names in steps.items():
+        text = document.read_text(encoding="utf-8")
+        start = text.index("ext steps") if document != note else 0
+        found = [text.find(name, start) for name in names]
+        assert -1 not in found, document.name
+        assert found == sorted(found), document.name
+
+
+def test_timing_warning_is_near_the_top_of_the_readme():
+    text = README.read_text(encoding="utf-8")
+    assert text.index("may be simulated") < text.index("## Dashboard")
+
+
 def test_readme_findings(modes):
     text = README.read_text(encoding="utf-8")
     late = modes.set_index("shipping_mode")["late_rate_pct"]

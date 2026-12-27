@@ -11,8 +11,20 @@ This project takes 180,519 raw order items through cleaning, a MySQL star schema
 leakage-free risk model and a shipping-promise simulation. It ends with an
 [executive memo](outputs/summary/executive_memo.md) and a three-page Power BI dashboard.
 
-**Recommendation:** match the First and Second Class promises to actual performance. That would
-lower the measured late rate from 57.31% to 34.26%, without any order shipping sooner.
+> **Check the timing data first.** Same Day always takes exactly 12 hours and First Class exactly 48,
+> while Second and Standard Class are spread almost evenly over exactly 2, 3, 4, 5 and 6 days.
+> Records this regular may be simulated or simplified.
+
+**Recommended next steps**
+
+1. **Check the timing data** against real shipment timestamps.
+2. **Audit carrier commitments** for First and Second Class.
+3. **Pilot First Class at 2 days.**
+4. **Decide what to do with Second Class:** merge it, reprice it or make it faster.
+
+In a simulation, matching the First and Second Class promises to actual performance takes the
+measured late rate from 57.31% to 34.26%. No order ships sooner, and this is not a promised
+improvement.
 
 ## Dashboard
 
@@ -207,9 +219,6 @@ Python (pandas, scikit-learn, SciPy, Matplotlib), MySQL 8, Power BI (DAX, Power 
 - **Second Class is only partly fixed.** It would still miss a 4-day promise about 40% of the time.
 - **The noon cutoff is a date-counting effect.** Every Same Day order ships exactly 12 hours after
   it is placed, and lateness is counted in calendar days. It is not evidence of a dispatch cutoff.
-- **The timing looks simulated or simplified.** First Class always takes exactly 48 hours, and
-  Second and Standard Class are spread almost evenly over exactly 2, 3, 4, 5 and 6 days. Test the
-  findings on real shipment timestamps before acting on them.
 - **The October 2017 change is unexplained.** Its cause is not in the data.
 - **No customer PII is exported.** Customers appear only as a generated key and a segment.
 - **No currency is assumed**, because the dataset does not name one.

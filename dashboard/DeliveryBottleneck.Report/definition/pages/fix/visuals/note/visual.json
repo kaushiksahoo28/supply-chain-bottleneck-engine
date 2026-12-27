@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Promise alignment, not cost savings: no order ships sooner, and customer reaction is not modeled.  |  The timing data is unusually regular and may be simulated. Test on real timestamps first.",
+                    "value": "Simulation, not a promised improvement or cost savings: no order ships sooner.  |  Next: 1. check timing data (may be simulated)  2. audit carriers  3. pilot First Class at 2 days  4. decide on Second Class",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"
