@@ -34,7 +34,7 @@ improvement.
 
 ## Interactive Web Checker (Online — Live Demo)
 
-Live Demo: `<PASTE_VERCEL_URL_HERE>`
+Live Demo: [supply-chain-bottleneck-engine-docs.vercel.app](https://supply-chain-bottleneck-engine-docs.vercel.app)
 
 ![Tour of the web checker: load a file, check it, test new promises, then match the columns of another file](assets/web-demo.gif)
 
