@@ -187,6 +187,7 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   └── test_mysql.py
 ├── .env                          git-ignored: MySQL login
 ├── .env.example                  template for .env
+├── .gitattributes                GitHub language bar settings
 ├── .gitignore
 ├── LICENSE
 └── requirements.txt

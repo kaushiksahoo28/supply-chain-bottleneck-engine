@@ -1,0 +1,7 @@
+# Settings for GitHub's language bar. They do not change how any file works.
+
+# GitHub leaves SQL out of the bar by default.
+*.sql linguist-detectable linguist-language=SQL
+
+# GitHub skips docs/ as documentation, but this file is the web app.
+docs/index.html -linguist-documentation
