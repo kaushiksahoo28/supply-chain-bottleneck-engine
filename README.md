@@ -98,7 +98,7 @@ flowchart TB
     M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql: 9 views<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
     M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins on validation data<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
     M4["<b>4. Charts & Exports</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md<br/>Power BI dashboard, 3 pages"]
-    QA{{"<b>Automated Quality Gate</b><br/>pytest: 193 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
+    QA{{"<b>Automated Quality Gate</b><br/>pytest: 194 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
 
     RAW --> M1
     M1 --> M2 & M3

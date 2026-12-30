@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Late shipping checker | Supply Chain Bottleneck Engine</title>
+<meta name="description" content="Check an order file, see where orders ship late, and test longer delivery promises. Runs entirely in the browser.">
+<!-- connect-src 'none' stops this page from sending data anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2317232e'/%3E%3Cpath d='M6 24V15h5v9zM13 24V9h5v15z' fill='%23338ced'/%3E%3Cpath d='M22 24V12h5v12z' fill='%23e76624'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #e9eef2; --panel: #ffffff; --well: #f3f6f8; --line: #cfd8df; --ink: #17232e; --muted: #52616e;
+  --action: #1862b5; --on-action: #ffffff; --blue: #257de0; --late: #f47230; --promise: #a7b1ba;
+  --good: #1a7a3c; --warn: #8a5a00; --bad: #b3261e;
+  --good-bg: #e2f3e7; --warn-bg: #fbf0d6; --bad-bg: #fbe5e3;
+  --head: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111a22; --panel: #1a2530; --well: #212e3a; --line: #364653; --ink: #e9eff4; --muted: #a3b1bd;
+  --action: #7db8f5; --on-action: #0f1a24; --blue: #338ced; --late: #e76624; --promise: #7c8a96;
+  --good: #7bd495; --warn: #f0c465; --bad: #ff9d94;
+  --good-bg: #1b3a28; --warn-bg: #3d321a; --bad-bg: #46231f;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--body); }
+main, .bar { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 4.4vw, 3rem); max-width: 20ch; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.13rem; }
+p { margin: 0; max-width: 72ch; }
+a { color: var(--action); }
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+header { border-bottom: 1px solid var(--line); background: var(--panel); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+.brand { font-family: var(--head); font-size: 1.05rem; font-weight: 600; }
+.bar nav { display: flex; align-items: center; gap: 16px; }
+
+button, .button {
+  font: 600 .95rem/1.2 var(--body); padding: 10px 16px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+}
+button:hover { border-color: var(--muted); }
+button.main { background: var(--action); border-color: var(--action); color: var(--on-action); }
+button.main:hover { filter: brightness(1.08); }
+button.link { border: 0; background: none; padding: 4px 0; color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
+button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.choices button { padding: 7px 12px; font-size: .875rem; }
+
+section { padding: 36px 0 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px; min-width: 0; }
+.stack > * + * { margin-top: 14px; }
+#checkBody { margin-top: 12px; }
+
+#start { padding-top: 48px; }
+.intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+#drop { border: 2px dashed var(--muted); border-radius: 8px; background: var(--panel); padding: 34px 28px; }
+#drop.over { border-color: var(--blue); border-style: solid; background: var(--well); }
+#drop h2 { margin-bottom: 6px; }
+#drop .row { margin-top: 18px; }
+#message { margin-top: 16px; padding: 12px 14px; border-radius: 6px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
+#busy { margin-top: 16px; font-weight: 600; }
+
+details { margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.panel details { margin-top: 16px; background: none; }
+summary { cursor: pointer; padding: 14px 20px; font-weight: 600; }
+details > div { padding: 0 20px 18px; }
+
+.scroll { overflow-x: auto; }
+.tall { max-height: 420px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tall th { position: sticky; top: 0; background: var(--panel); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.raw { font-family: Consolas, Menlo, monospace; overflow-wrap: anywhere; max-width: 220px; }
+
+.badge { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding: 6px 14px; border-radius: 6px; }
+.badge::before { font-size: 1.05em; }
+.badge.pass { background: var(--good-bg); color: var(--good); } .badge.pass::before { content: "✓"; }
+.badge.warnings { background: var(--warn-bg); color: var(--warn); } .badge.warnings::before { content: "!"; }
+.badge.failed { background: var(--bad-bg); color: var(--bad); } .badge.failed::before { content: "✕"; }
+.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; align-items: center; }
+.plainlist { margin: 8px 0 0; padding-left: 20px; }
+
+.filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
+label { display: block; font-size: .875rem; font-weight: 600; }
+select, input[type="date"] {
+  width: 100%; margin-top: 4px; padding: 9px 10px; font: .95rem var(--body); color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+}
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 18px; padding: 0; }
+.kpis > div { padding: 18px 20px; border-left: 1px solid var(--line); }
+.kpis > div:first-child { border-left: 0; }
+.kpis dt { font-size: .9rem; font-weight: 600; }
+.kpis dd { margin: 0; }
+.kpis .big { font: 600 clamp(1.6rem, 2.5vw, 2.15rem)/1.2 var(--head); font-variant-numeric: tabular-nums; margin: 4px 0; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.chart { position: relative; height: 290px; margin-top: 14px; }
+.chart.long { height: 380px; }
+.wide { margin-top: 18px; }
+
+/* The promise line: bars are orders by days taken, the line is what was promised. */
+.tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 22px; }
+.track .rate { font: 600 1.5rem/1.2 var(--head); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.plot { position: relative; height: 150px; display: flex; align-items: flex-end; gap: 2px; margin-top: 26px; border-bottom: 1px solid var(--muted); }
+.day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; }
+.day i { display: block; background: var(--blue); }
+.day i.late { background: var(--late); }
+.day i:first-child { border-radius: 4px 4px 0 0; }
+.line { position: absolute; top: -8px; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); transition: left .18s ease-out; }
+.line span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.days { display: flex; gap: 2px; font-size: .8rem; color: var(--muted); }
+.days span { flex: 1; text-align: center; }
+.track input { width: 100%; margin: 6px 0 0; accent-color: var(--action); height: 28px; }
+.track label { margin-top: 14px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .875rem; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+.outcome { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 36px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.meter + .meter { margin-top: 16px; }
+.meter > div:first-child { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.meter .fill { display: flex; gap: 2px; height: 22px; margin-top: 6px; }
+.fill i { display: block; background: var(--blue); border-radius: 4px 0 0 4px; }
+.fill i + i { background: var(--late); border-radius: 0 4px 4px 0; }
+dl.facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
+dl.facts dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+footer { max-width: 1240px; margin: 48px auto 0; padding: 22px 24px 40px; border-top: 1px solid var(--line); }
+footer p + p { margin-top: 8px; }
+
+@media (max-width: 1020px) {
+  .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis > div { border-left: 0; border-top: 1px solid var(--line); }
+  .kpis > div:first-child { border-top: 0; grid-column: 1 / -1; }
+  .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  main, .bar, footer { padding-left: 16px; padding-right: 16px; }
+  .intro, .two, .outcome { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .two { gap: 18px; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { padding: 16px; }
+}
+@media (max-width: 480px) { .tracks, .kpis { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">Supply Chain Bottleneck Engine</span>
+    <nav>
+      <a class="small" href="https://github.com/kaushiksahoo28/supply-chain-bottleneck-engine">Project on GitHub</a>
+      <button id="theme" class="choices small" type="button">Dark mode</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <section id="start">
+    <div class="intro">
+      <div class="stack">
+        <h1>Find out why orders ship late</h1>
+        <p>Load an order file. This page checks every row, shows where orders miss their promised shipping days, and lets you test longer promises.</p>
+        <p class="muted">Your file stays in this browser. Nothing is uploaded, and columns not listed below are dropped as the file is read.</p>
+      </div>
+      <div id="drop">
+        <h2>Drop a CSV or Excel file here</h2>
+        <p class="muted">It needs 14 columns from the DataCo supply chain dataset. The full dataset file works as it is.</p>
+        <div class="row">
+          <button id="pick" class="main" type="button">Choose a file</button>
+          <button id="sample" type="button">Load sample data</button>
+          <button id="template" type="button">Download template</button>
+        </div>
+        <button id="broken" class="link small" type="button">Load a sample with errors to see the checks</button>
+        <input id="file" type="file" accept=".csv,.xlsx" hidden aria-label="Order file">
+        <p id="busy" role="status" hidden></p>
+        <p id="message" role="alert" hidden></p>
+      </div>
+    </div>
+    <details>
+      <summary>Required columns and formats</summary>
+      <div class="scroll"><table id="schema"></table></div>
+    </details>
+  </section>
+
+  <section id="check" hidden>
+    <div class="panel">
+      <div class="split">
+        <div class="row"><h2 id="checkTitle" tabindex="-1">File check</h2><span id="badge" class="badge"></span></div>
+        <div class="row" id="checkActions"></div>
+      </div>
+      <div id="checkBody" class="stack"></div>
+    </div>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="split">
+      <div><h2 id="dashTitle" tabindex="-1">Dashboard</h2><p id="dashNote" class="muted small"></p></div>
+      <div class="row">
+        <button id="saveClean" type="button">Download cleaned CSV</button>
+        <button id="saveReport" type="button">Download check report</button>
+        <button id="saveSnapshot" type="button">Download summary</button>
+      </div>
+    </div>
+    <div class="panel wide">
+      <div class="filters">
+        <label>Shipping mode<select id="fMode"></select></label>
+        <label>Market<select id="fMarket"></select></label>
+        <label>Region<select id="fRegion"></select></label>
+        <label>Product category<select id="fCategory"></select></label>
+        <label>Ordered from<input id="fFrom" type="date"></label>
+        <label>Ordered to<input id="fTo" type="date"></label>
+        <button id="reset" type="button">Reset filters</button>
+      </div>
+    </div>
+    <p id="none" class="panel wide" role="status" hidden>No shipped orders match these filters. Widen the dates or reset the filters.</p>
+    <div id="results">
+      <dl class="panel kpis" id="kpis"></dl>
+      <div class="two">
+        <div class="panel">
+          <h3>Late rate by shipping mode</h3>
+          <p class="muted small">Share of shipped orders that took longer than promised</p>
+          <div class="chart"><canvas id="cMode" role="img"></canvas></div>
+          <p id="noon" class="small"></p>
+        </div>
+        <div class="panel">
+          <div class="split">
+            <h3>Promised and actual shipping days</h3>
+            <div class="row choices" id="daysView">
+              <button type="button" data-v="average" aria-pressed="true">Average</button>
+              <button type="button" data-v="spread" aria-pressed="false">Spread</button>
+            </div>
+          </div>
+          <p id="daysNote" class="muted small"></p>
+          <div class="chart"><canvas id="cDays" role="img"></canvas></div>
+        </div>
+      </div>
+      <details><summary>Shipping mode figures</summary><div class="scroll"><table id="modeTable"></table></div></details>
+
+      <div class="panel wide">
+        <h3>Test a longer promise</h3>
+        <p class="muted small">Each bar is a group of orders by the days they took to ship. Move a slider to move the promise line. Orders to the right of the line are late.</p>
+        <div class="split wide">
+          <div class="row choices" id="scenarios"></div>
+          <div class="legend"><span style="--c:var(--blue)">Shipped within the promise</span><span style="--c:var(--late)">Shipped late</span></div>
+        </div>
+        <div class="tracks" id="tracks"></div>
+        <div class="outcome">
+          <div id="meters"></div>
+          <div><dl class="facts" id="facts"></dl></div>
+        </div>
+        <p class="small wide">This is a simulation, not a promised improvement or a cost saving. No order ships sooner, and it does not model how customers react to a longer promise.</p>
+      </div>
+
+      <div class="panel wide">
+        <div class="split">
+          <h3>Where late orders build up</h3>
+          <div class="row">
+            <span class="small muted">Show</span><div class="row choices" id="groupBy">
+              <button type="button" data-v="region" aria-pressed="true">Region</button>
+              <button type="button" data-v="category" aria-pressed="false">Category</button>
+            </div>
+            <span class="small muted">Rank by</span><div class="row choices" id="rankBy">
+              <button type="button" data-v="late" aria-pressed="true">Late orders</button>
+              <button type="button" data-v="rate" aria-pressed="false">Late rate</button>
+              <button type="button" data-v="delay" aria-pressed="false">Average delay</button>
+            </div>
+          </div>
+        </div>
+        <p id="rankNote" class="small muted"></p>
+        <div class="two">
+          <div class="chart long"><canvas id="cRank" role="img"></canvas></div>
+          <div class="tall" tabindex="0" role="region" aria-label="Ranking table"><table id="rankTable"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="small muted">
+  <p>Late means shipped late: the days from order date to shipping date were more than the promised days. The data has no arrival dates. Canceled orders are left out of every rate, and each order counts once.</p>
+  <p>Data: DataCo Smart Supply Chain dataset by Constante, Silva and Pereira (Mendeley Data, CC BY 4.0). Its shipping times are unusually regular, so they may be simulated or simplified.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js" integrity="sha384-/HGnRi2Ej2h2bnS4VpWRnrB7uyzCvpJC32TbogOmorvnZYHNXz3bd73C42Msq7a2" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" integrity="sha384-QNblkbyxBIEDBeWMlGbRmPym07awAt0w3j/IL6gBfgQ85NJYarUUYonyyUpT8zPS" crossorigin="anonymous"></script>
+<script type="application/json" id="sampleData">{"modes":["First Class","Second Class","Same Day","Standard Class"],"statuses":["Late delivery","Advance shipping","Shipping on time","Shipping canceled"],"places":[["Africa","Central Africa"],["Africa","East Africa"],["Africa","North Africa"],["Africa","Southern Africa"],["Africa","West Africa"],["Europe","Eastern Europe"],["Europe","Northern Europe"],["Europe","Southern Europe"],["Europe","Western Europe"],["LATAM","Caribbean"],["LATAM","Central America"],["LATAM","South America"],["Pacific Asia","Central Asia"],["Pacific Asia","Eastern Asia"],["Pacific Asia","Oceania"],["Pacific Asia","South Asia"],["Pacific Asia","Southeast Asia"],["Pacific Asia","West Asia"],["USCA","Canada"],["USCA","East of USA"],["USCA","South of USA"],["USCA","US Center"],["USCA","West of USA"]],"categories":[["Apparel","Baby"],["Apparel","Children's Clothing"],["Apparel","Cleats"],["Apparel","Crafts"],["Apparel","Men's Clothing"],["Apparel","Men's Footwear"],["Apparel","Women's Clothing"],["Book Shop","Books"],["Discs Shop","CDs"],["Discs Shop","DVDs"],["Discs Shop","Music"],["Discs Shop","Video Games"],["Fan Shop","Camping & Hiking"],["Fan Shop","Fishing"],["Fan Shop","Hunting & Shooting"],["Fan Shop","Indoor/Outdoor Games"],["Fan Shop","Toys"],["Fan Shop","Water Sports"],["Fitness","Baseball & Softball"],["Fitness","Hockey"],["Fitness","Lacrosse"],["Fitness","Soccer"],["Fitness","Sporting Goods"],["Fitness","Tennis & Racquet"],["Footwear","As Seen on TV!"],["Footwear","Boxing & MMA"],["Footwear","Cardio Equipment"],["Footwear","Electronics"],["Footwear","Fitness Accessories"],["Footwear","Strength Training"],["Golf","Girls' Apparel"],["Golf","Shop By Sport"],["Golf","Women's Apparel"],["Health and Beauty","Health and Beauty"],["Outdoors","Accessories"],["Outdoors","Electronics"],["Outdoors","Garden"],["Outdoors","Golf Apparel"],["Outdoors","Golf Balls"],["Outdoors","Golf Gloves"],["Outdoors","Golf Shoes"],["Outdoors","Kids' Golf Clubs"],["Outdoors","Men's Golf Clubs"],["Outdoors","Trade-In"],["Outdoors","Women's Golf Clubs"],["Pet Shop","Pet Supplies"],["Technology","Cameras"],["Technology","Computers"],["Technology","Consumer Electronics"]],"orders":[[163,3405,96,3,2,4,4,9,[[385,2,109.18,12.01],[384,39,31.97,7.99]]],[305,6390,144,1,0,6,2,11,[[766,23,39.59,13.07]]],[320,6705,144,3,3,6,4,11,[[798,17,185.99,65.1],[797,5,107.89,37.76]]],[368,7714,96,3,2,4,4,10,[[924,35,143.96,41.75],[923,5,128.69,63.06],[925,12,269.98,-155.24],[926,2,105.58,-25.13]]],[477,10005,72,3,1,3,4,11,[[1170,17,189.99,-145.72],[1169,17,188.99,23.62],[1173,13,335.98,-246.28],[1171,32,132.0,42.9],[1172,2,296.95,-757.22]]],[586,12297,48,1,2,2,2,10,[[1439,5,118.29,34.3],[1438,31,113.97,52.43]]],[748,15702,96,3,2,4,4,10,[[1840,13,379.98,182.39],[1837,13,377.98,170.09],[1839,26,189.98,93.09],[1838,32,242.5,89.73]]],[761,15975,48,0,0,2,1,10,[[1877,15,167.93,83.97],[1876,15,136.45,32.75]]],[795,16690,144,1,0,6,2,11,[[1966,31,79.98,2.4],[1968,17,165.99,-30.38],[1967,15,142.44,68.37]]],[817,17152,72,3,1,3,4,11,[[2034,2,272.95,73.7]]],[994,20873,48,0,0,2,1,9,[[2474,32,176.0,86.24]]],[998,20957,96,1,0,4,2,11,[[2484,2,52.79,-6.6],[2486,12,283.48,76.54],[2487,13,331.98,86.32],[2483,32,75.0,22.5],[2485,2,167.37,43.52]]],[1068,22429,12,2,0,1,0,9,[[2664,17,175.99,15.49],[2663,5,128.69,39.89],[2662,12,263.98,32.21]]],[1121,23543,48,1,2,2,2,10,[[2785,5,116.99,-97.45],[2786,32,40.0,14.0],[2784,2,191.97,16.89]]],[1231,25855,48,3,1,2,4,10,[[3053,2,218.36,4.37],[3054,13,399.98,151.99],[3052,2,115.18,51.83],[3051,2,113.98,-19.03]]],[1329,27915,48,0,0,2,1,10,[[3288,17,188.99,66.15],[3287,13,347.98,97.44],[3289,2,191.97,16.7]]],[1335,28041,48,0,0,2,1,11,[[3307,15,179.93,48.58],[3305,15,47.98,17.42],[3308,13,363.98,167.43],[3306,2,170.07,-36.91],[3304,32,127.5,46.28]]],[1366,28693,48,3,1,2,4,10,[[3378,5,124.79,34.32],[3379,31,33.59,8.73],[3377,32,135.0,47.25]]],[1397,29344,72,3,1,3,4,10,[[3456,35,86.3,28.05],[3455,26,351.96,118.96]]],[1417,29765,72,3,1,3,4,10,[[3510,13,399.98,40.0]]],[1439,30227,120,3,0,5,4,11,[[3578,18,156.57,-33.98],[3577,13,359.98,31.68],[3579,17,185.99,65.1],[3581,15,95.96,31.19],[3580,15,212.42,58.41]]],[1794,37690,48,0,0,2,1,10,[[4478,12,272.98,-72.89],[4480,2,113.38,35.49],[4479,32,91.0,9.1],[4481,32,210.0,18.48]]],[1850,38867,144,3,0,6,4,11,[[4620,12,239.98,81.11],[4621,31,59.99,-155.96],[4622,2,218.36,-327.55]]],[1877,39434,72,3,1,3,4,9,[[4702,5,126.09,-14.25],[4699,2,172.77,46.65],[4700,26,424.96,4.25],[4701,15,90.96,42.75]]],[2049,43050,48,0,0,2,1,10,[[5118,17,193.99,67.9]]],[2072,43533,48,0,0,2,1,10,[[5181,5,118.29,11.83],[5182,32,40.0,-1.72]]],[2129,44731,120,3,0,5,4,10,[[5330,17,159.99,75.2],[5332,15,44.98,1.8],[5329,31,31.99,-7.45],[5333,26,188.98,86.93],[5331,31,135.97,62.54]]],[2226,46771,48,3,1,2,4,9,[[5576,17,185.99,89.28]]],[2242,47107,72,3,1,3,4,9,[[5615,12,272.98,34.12],[5614,12,269.98,64.8]]],[2279,47885,120,3,0,5,4,10,[[5718,13,351.98,123.19],[5717,32,136.5,38.22],[5716,2,196.77,4.92]]],[2352,49419,72,1,0,3,2,9,[[5887,5,107.89,31.29],[5889,13,327.98,150.87],[5885,12,239.98,24.0],[5886,2,151.17,60.47],[5888,17,167.99,78.96]]],[2442,51311,72,3,1,3,4,10,[[6103,2,167.37,48.54],[6100,5,106.59,34.11],[6101,12,224.99,58.5],[6102,15,239.9,87.09]]],[2526,53077,48,0,0,2,1,11,[[6320,5,124.79,14.1],[6323,2,56.69,-9.24],[6322,31,39.99,-9.52],[6321,12,224.99,81.67],[6324,32,160.0,18.08]]],[2527,53098,48,0,0,2,1,10,[[6326,2,178.17,-285.07],[6327,2,235.16,-35.27],[6328,17,185.99,24.18],[6325,15,187.43,-56.23]]],[2531,53182,48,1,2,2,2,10,[[6334,15,112.46,11.25],[6336,13,327.98,122.99],[6335,32,95.0,-34.87]]],[2780,58416,144,3,0,6,4,10,[[6980,13,399.98,-295.99],[6981,13,299.99,78.0],[6982,2,89.99,16.92]]],[2800,58836,144,3,0,6,4,10,[[7039,17,175.99,47.52],[7038,17,173.99,78.3],[7037,26,82.99,41.5],[7040,31,37.79,-26.45]]],[2870,60308,12,2,0,1,0,10,[[7192,14,134.96,43.86]]],[2902,60980,72,3,1,3,4,10,[[7252,26,86.99,-3.31],[7255,5,118.29,31.11],[7253,5,116.99,-17.55],[7251,12,299.98,104.99],[7254,13,347.98,121.79]]],[2923,61422,96,3,2,4,4,10,[[7296,2,54.59,15.83],[7295,12,260.98,70.47],[7294,2,107.98,29.16]]],[3088,64890,96,1,0,4,2,9,[[7679,5,129.99,6.5],[7680,5,97.49,34.12],[7681,12,293.98,-215.49],[7678,13,319.98,-423.98],[7677,13,299.99,101.39]]],[3111,65374,48,3,1,2,4,11,[[7747,5,120.89,-80.63],[7749,13,359.98,176.39],[7748,2,99.58,34.85],[7745,26,272.97,27.3],[7746,2,161.97,71.27]]],[3128,65731,96,3,2,4,4,10,[[7790,5,126.09,44.13],[7791,2,167.37,-292.9]]],[3148,66152,96,3,2,4,4,10,[[7832,5,103.99,35.15],[7834,13,327.98,24.6],[7835,32,220.0,66.0],[7833,15,169.93,33.99]]],[3157,66341,72,3,1,3,4,11,[[7863,2,101.98,34.47],[7866,32,90.0,-119.25],[7864,2,172.77,82.93],[7865,31,111.57,-9.6]]],[3334,70061,120,1,0,5,2,9,[[8277,17,167.99,-2.18]]],[3368,70776,48,0,0,2,1,11,[[8360,34,94.46,35.42]]],[3560,74812,144,3,0,6,4,9,[[8864,12,283.48,45.36],[8863,31,188.95,47.24]]],[3582,75275,72,3,1,3,4,10,[[8910,32,145.5,66.93],[8909,32,144.0,70.56],[8911,35,155.97,0.0]]],[3585,75338,144,3,0,6,4,9,[[8920,5,114.39,30.08],[8919,30,79.98,29.03]]],[3787,79584,12,2,2,0,0,10,[[9429,5,106.59,18.97],[9430,12,299.98,89.99],[9426,32,145.5,55.29],[9428,31,111.57,36.26],[9427,34,83.97,7.39]]],[3820,80277,144,3,0,6,4,9,[[9505,5,123.49,32.11],[9502,32,148.5,69.8],[9503,2,290.95,32.88],[9504,15,143.94,-5.47]]],[3824,80362,120,1,0,5,2,11,[[9511,15,227.41,22.74],[9510,2,52.79,14.78],[9509,13,399.98,-619.97]]],[3862,81160,72,3,1,3,4,9,[[9600,2,211.16,92.91],[9602,27,139.16,1.39],[9603,17,159.99,76.8],[9604,12,290.98,130.94],[9601,14,52.18,22.96]]],[3909,82148,120,3,0,5,4,10,[[9729,5,110.49,-73.7],[9727,5,109.19,-48.04],[9725,12,254.98,81.59],[9728,2,118.78,8.91],[9726,26,335.97,113.56]]],[3983,83704,96,3,2,4,4,9,[[9890,12,245.98,-36.9],[9889,2,167.37,30.13],[9891,2,191.97,31.29],[9888,31,140.76,-28.15],[9892,15,191.92,-2.5]]],[3996,83977,48,3,1,2,4,9,[[9929,13,299.99,108.89],[9926,26,347.97,121.79],[9928,32,250.0,0.0],[9927,17,185.99,63.24]]],[4044,84986,48,0,0,2,1,10,[[10058,17,149.99,50.7],[10057,13,387.98,104.75],[10055,32,166.0,10.29],[10056,2,272.95,-218.36]]],[4122,86626,72,1,0,3,2,10,[[10282,12,290.98,104.75],[10283,39,18.58,7.25]]],[4473,94004,96,3,2,4,4,10,[[11186,2,211.16,-147.82],[11188,31,131.17,62.96],[11187,15,49.98,-1.9],[11189,43,14.07,4.4]]],[4527,95139,72,3,1,3,4,10,[[11340,12,269.98,-431.97],[11339,26,191.98,-19.2],[11341,32,150.0,43.5]]],[4539,95391,48,0,0,2,1,9,[[11361,13,359.98,104.39],[11359,32,123.0,39.98],[11362,38,77.56,19.39],[11358,2,290.95,91.07],[11360,17,181.99,50.96]]],[4650,97725,144,1,0,6,2,10,[[11669,5,126.09,44.13],[11667,5,124.79,-91.47],[11666,32,50.0,3.75],[11665,31,39.59,2.38],[11668,2,104.38,35.28]]],[4721,99217,48,3,1,2,4,10,[[11837,35,98.26,-171.96],[11835,32,147.0,44.1],[11836,32,207.5,-518.75],[11838,17,159.99,-271.99]]],[4782,100499,72,3,1,3,4,11,[[11962,5,120.89,37.84],[11964,32,44.0,20.68],[11963,12,284.98,60.7],[11961,2,299.95,18.6]]],[4854,102013,120,3,0,5,4,10,[[12149,26,254.97,76.49]]],[4968,104409,96,1,0,4,2,10,[[12440,26,283.47,17.58],[12438,43,61.4,19.96],[12439,15,149.94,48.73],[12437,15,94.96,-161.44]]],[5230,109917,144,3,0,6,4,10,[[13061,35,121.56,60.78]]],[5296,111304,12,2,2,0,0,11,[[13226,15,49.98,8.35],[13225,26,97.99,14.7],[13224,14,24.89,6.97]]],[5585,117379,144,3,0,6,4,10,[[13929,12,239.98,107.99],[13928,27,83.13,24.11]]],[5660,118955,144,3,0,6,4,10,[[14109,17,188.99,68.6],[14111,2,99.58,32.36],[14110,31,115.17,37.43],[14112,15,112.46,35.2]]],[5676,119292,48,1,2,2,2,10,[[14146,12,290.98,101.84],[14148,13,347.98,38.28],[14147,2,100.78,44.34],[14149,31,153.56,69.1]]],[5797,121835,72,3,3,3,4,10,[[14435,15,141.69,12.47],[14434,15,224.91,73.1],[14433,15,193.92,-120.23]]],[5947,124988,48,0,0,2,1,10,[[14798,17,189.99,55.1],[14799,5,107.89,30.21],[14796,5,106.59,50.1],[14797,12,251.98,120.95]]],[6096,128121,48,3,1,2,4,11,[[15229,38,71.96,24.32],[15228,15,48.98,12.25],[15230,26,269.97,87.74],[15227,2,163.77,57.32]]],[6116,128541,48,3,1,2,4,10,[[15280,5,109.19,12.34],[15281,13,299.99,112.49]]],[6177,129823,72,3,1,3,4,10,[[15441,39,8.19,4.1],[15439,5,126.09,55.48],[15440,2,115.18,41.81]]],[6206,130433,48,3,1,2,4,10,[[15519,5,123.49,20.13],[15520,12,299.98,72.0],[15517,2,116.38,36.08],[15516,35,101.9,47.89],[15518,2,293.95,99.94]]],[6247,131295,72,3,1,3,4,10,[[15637,26,97.99,-19.6],[15638,31,35.99,-26.38],[15640,13,371.98,93.0],[15639,13,363.98,13.47]]],[6533,137307,96,3,2,4,4,10,[[16335,12,263.98,124.07],[16334,12,260.98,130.49]]],[6582,138337,12,2,2,0,0,10,[[16440,17,199.99,20.0],[16441,32,132.0,-88.04]]],[6620,139135,144,3,0,6,4,10,[[16540,13,347.98,170.51]]],[6626,139261,48,1,2,2,2,10,[[16550,12,296.98,-217.69],[16553,13,351.98,168.95],[16554,32,247.5,118.8],[16552,17,185.99,65.1],[16551,15,79.97,10.0]]],[6732,141490,72,3,1,3,4,9,[[16818,31,113.37,53.28],[16819,2,278.95,125.53]]],[6750,141868,144,3,3,6,4,10,[[16873,32,210.0,73.5],[16872,5,106.59,51.16]]],[6935,145757,144,3,0,6,4,10,[[17373,26,299.97,3.0],[17372,17,163.99,59.53]]],[6968,146451,96,1,0,4,2,11,[[17458,15,83.97,41.14]]],[6980,146703,144,3,0,6,4,11,[[17487,32,176.0,51.04],[17484,26,95.99,-18.05],[17488,5,122.84,55.28],[17485,13,359.98,82.8],[17486,12,251.98,115.91]]],[7001,147144,48,1,2,2,2,11,[[17535,38,34.9,17.1]]],[7034,147838,120,3,3,5,4,9,[[17609,13,363.98,24.39]]],[7130,149856,144,3,0,6,4,10,[[17854,17,197.99,5.94],[17853,31,70.38,5.77]]],[7174,150781,120,1,0,5,2,10,[[17965,12,263.98,89.23],[17964,12,260.98,-417.57],[17966,17,191.99,67.2]]],[7529,158243,120,3,0,5,4,9,[[18879,37,53.97,8.1],[18878,32,97.0,43.65],[18881,26,290.97,49.47],[18880,15,131.95,20.58],[18877,15,175.93,20.58]]],[7582,159357,72,3,1,3,4,10,[[19003,2,58.19,22.69],[19004,12,239.98,115.19],[19002,12,224.99,105.74],[19001,2,118.78,55.83],[19000,2,161.97,52.64]]],[7625,160261,144,3,0,6,4,10,[[19087,5,122.84,29.48]]],[7643,160639,12,2,3,1,0,11,[[19132,2,95.98,35.99],[19134,32,145.5,34.92],[19131,31,95.98,38.39],[19133,26,377.96,37.8],[19130,32,186.0,83.7]]],[7670,161207,144,3,0,6,4,11,[[19195,13,379.98,132.99],[19196,26,245.98,86.09]]],[7679,161396,120,1,0,5,2,10,[[19213,39,26.07,2.76],[19212,12,224.99,-134.99]]],[7749,162868,120,1,0,5,2,9,[[19382,32,130.5,20.88]]],[7783,163582,96,1,0,4,2,11,[[19463,13,327.98,119.06],[19462,26,434.96,213.13],[19461,17,149.99,6.0]]],[7829,164549,12,2,2,0,0,10,[[19577,19,99.0,35.94],[19576,32,247.5,-165.08]]],[7889,165811,120,1,3,5,2,10,[[19708,17,149.99,12.9]]],[7895,165937,144,3,0,6,4,10,[[19723,5,113.09,56.55],[19724,26,284.97,136.79]]],[8100,170246,144,3,0,6,4,10,[[20215,5,114.39,18.3],[20214,5,113.09,30.53],[20216,18,134.36,13.44]]],[8183,171991,96,3,2,4,4,10,[[20443,17,169.99,44.2]]],[8296,174366,48,0,0,2,1,10,[[20721,32,41.0,18.45],[20723,2,211.16,32.94],[20722,32,182.0,27.3],[20724,31,134.37,22.84]]],[8300,174450,144,1,0,6,2,10,[[20734,5,128.69,-11.32],[20732,12,251.98,50.4],[20733,31,99.58,37.34]]],[8513,178927,48,0,0,2,1,11,[[21253,5,127.39,6.37]]],[8516,178991,48,3,1,2,4,10,[[21256,2,111.58,51.33],[21255,15,41.98,15.53]]],[8662,182060,72,1,0,3,2,9,[[21631,17,173.99,45.24],[21629,13,359.98,172.79],[21630,15,207.42,97.49]]],[8671,182249,48,3,3,2,4,10,[[21654,26,239.98,64.79],[21652,2,147.58,-46.78],[21653,17,185.99,33.48],[21651,15,84.97,-4.76]]],[8749,183888,120,3,0,5,4,10,[[21829,2,111.58,-25.55],[21831,14,56.68,3.57],[21830,2,201.57,22.78],[21832,15,45.48,-6.28]]],[8992,188996,72,3,1,3,4,9,[[22430,38,81.85,27.01],[22429,17,193.99,19.4],[22431,27,91.81,32.13],[22428,15,94.96,7.6]]],[9105,191372,144,3,0,6,4,11,[[22712,32,40.0,14.52],[22710,32,166.0,-132.8],[22709,26,454.95,-363.96],[22711,15,37.49,-25.0]]],[9168,192696,48,0,0,2,1,9,[[22890,31,37.79,18.14],[22891,32,144.0,52.27],[22888,32,142.5,39.9],[22889,26,479.95,215.98],[22887,26,474.95,35.62]]],[9182,192990,72,3,1,3,4,11,[[22926,5,103.99,-24.23],[22925,31,76.78,23.03]]],[9192,193201,72,3,1,3,4,10,[[22941,26,269.97,80.99]]],[9242,194252,72,3,1,3,4,10,[[23064,32,45.5,5.69],[23066,17,191.99,-147.26],[23063,17,189.99,14.25],[23067,27,86.38,27.04],[23065,15,94.46,33.06]]],[9297,195408,12,2,0,1,0,9,[[23192,13,327.98,-541.17],[23193,2,224.96,42.74],[23194,31,149.96,52.49]]],[9342,196354,48,0,0,2,1,10,[[23316,2,100.78,29.23],[23315,15,212.42,95.59]]],[9416,197909,48,3,1,2,4,10,[[23494,2,116.38,57.03],[23493,32,196.0,63.7],[23492,35,223.15,58.02],[23491,15,146.94,24.54]]],[9445,198519,144,1,0,6,2,11,[[23584,38,26.38,8.71],[23583,17,189.99,19.0],[23585,2,215.96,-74.51],[23586,43,55.65,6.96]]],[9606,201903,48,0,0,2,1,11,[[24001,5,129.99,40.69],[24004,12,263.98,-59.4],[24003,12,260.98,46.98],[24002,35,125.4,14.17]]],[9616,202113,48,1,2,2,2,11,[[24016,17,189.99,66.5],[24018,12,278.98,58.59],[24015,2,113.98,3.42],[24019,30,116.37,27.93],[24017,31,185.95,-41.84]]],[9623,202260,96,1,0,4,2,10,[[24030,2,170.07,59.53],[24033,14,88.17,6.61],[24029,18,199.17,14.94],[24031,31,159.96,-35.99],[24032,2,272.95,20.47]]],[9710,204089,144,3,0,6,4,10,[[24249,2,57.59,4.32],[24251,13,347.98,132.23],[24248,26,181.98,-127.39],[24250,15,179.93,23.39]]],[9726,204426,48,0,0,2,1,11,[[24289,17,199.99,96.0],[24290,15,47.98,14.39]]],[9801,206002,48,0,0,2,1,10,[[24471,32,43.5,-1.26],[24472,26,347.97,-78.29],[24470,15,188.92,-45.91]]],[9922,208546,12,2,0,1,0,10,[[24787,13,351.98,127.77],[24786,13,347.98,-61.24],[24788,2,116.38,42.25],[24789,15,232.41,109.23]]],[10198,214347,96,3,2,4,4,11,[[25495,26,96.0,-19.2]]],[10244,215314,120,3,0,5,4,11,[[25621,5,116.99,58.5],[25620,13,399.98,191.99],[25622,32,126.0,-92.36],[25619,32,190.0,39.9],[25618,15,219.91,59.38]]],[10315,216807,144,1,0,6,2,8,[[25828,12,296.98,89.09],[25826,13,339.98,112.19],[25825,13,335.98,113.56],[25827,15,97.96,47.02]]],[10407,218741,72,3,3,3,4,8,[[26068,5,129.99,59.8],[26067,2,95.98,24.96],[26066,2,89.99,37.79]]],[10414,218888,48,0,0,2,1,8,[[26083,31,33.99,9.86],[26082,13,383.98,124.79],[26081,13,379.98,61.94],[26084,17,173.99,8.7]]],[10425,219119,48,0,0,2,1,8,[[26107,13,399.98,119.99],[26108,32,166.0,-71.88],[26106,17,188.99,21.36],[26105,17,185.99,30.32],[26109,15,209.92,-167.93]]],[10430,219224,144,3,0,6,4,8,[[26117,32,37.5,17.63]]],[10465,219960,144,3,0,6,4,8,[[26212,31,156.76,-42.48],[26210,5,128.69,0.0],[26213,2,58.79,-11.05],[26211,31,34.79,-19.14]]],[10665,224164,144,3,0,6,4,8,[[26716,2,55.79,9.09],[26717,5,103.99,10.4],[26719,32,48.0,-4.13],[26715,13,327.98,-207.61],[26718,32,200.0,72.6]]],[10833,227695,96,1,0,4,2,8,[[27111,5,129.99,59.8],[27112,5,97.49,-229.11],[27110,13,399.98,129.99]]],[10950,230155,48,0,0,2,1,6,[[27418,17,169.99,45.9],[27419,38,29.99,5.7],[27417,15,74.97,20.24]]],[11059,232446,48,0,0,2,1,7,[[27686,13,383.98,184.31],[27687,32,187.5,52.5]]],[11124,233812,120,1,0,5,2,8,[[27819,17,169.99,55.25],[27815,17,167.99,58.8],[27818,13,299.99,101.39],[27817,2,163.77,76.97],[27816,31,179.96,88.18]]],[11188,235158,96,3,2,4,4,8,[[27951,5,128.69,-205.9],[27949,12,278.98,90.67],[27948,2,172.77,-32.14],[27950,26,371.96,18.6]]],[11212,235662,72,1,0,3,2,8,[[28026,17,169.99,53.21],[28027,2,176.37,44.09],[28028,43,52.78,17.84],[28029,32,180.0,88.2],[28030,2,263.96,79.19]]],[11261,236692,48,3,1,2,4,7,[[28145,5,110.49,11.05],[28143,5,109.19,38.22],[28146,2,239.96,57.59],[28142,34,119.95,7.56],[28144,15,48.98,24.0]]],[11310,237722,144,1,0,6,2,8,[[28278,13,371.98,171.11]]],[11355,238668,144,3,0,6,4,7,[[28403,5,116.99,23.4],[28404,26,278.97,101.27],[28401,15,175.93,63.86],[28400,15,173.93,58.79],[28402,32,205.0,-35.88]]],[11380,239194,144,3,0,6,4,6,[[28457,13,371.98,116.43],[28456,13,363.98,104.83],[28455,30,182.7,-80.39],[28453,31,191.95,92.14],[28454,15,89.96,16.19]]],[11430,240245,144,3,0,6,4,6,[[28591,2,245.96,93.46],[28590,13,319.98,150.39],[28589,15,149.94,41.98]]],[11517,242074,72,1,0,3,2,7,[[28811,5,106.59,13.32],[28809,13,335.98,125.99],[28810,2,89.99,28.17]]],[11601,243839,48,1,2,2,2,7,[[29002,5,103.99,26.0],[29000,14,59.98,29.99],[28999,26,245.98,115.61],[29001,32,124.5,32.37]]],[11831,248674,48,3,1,2,4,8,[[29587,27,132.95,26.59],[29585,5,114.39,40.04],[29586,13,363.98,113.93]]],[11922,250587,72,3,1,3,4,6,[[29795,17,173.99,50.11],[29793,5,123.49,22.23],[29794,13,387.98,-170.71],[29796,34,37.49,11.73],[29792,32,135.0,64.8]]],[12063,253551,48,0,0,2,1,8,[[30159,17,185.99,-13.21],[30157,28,143.46,14.35],[30158,2,263.96,-3.7]]],[12127,254896,12,2,2,0,0,8,[[30315,5,129.99,59.8],[30317,13,347.98,-156.59],[30316,32,75.0,35.25],[30314,17,191.99,24.0]]],[12240,257272,144,1,0,6,2,8,[[30582,17,163.99,20.5],[30585,26,94.99,29.73],[30583,5,126.09,9.46],[30584,2,105.58,10.56],[30581,2,167.37,56.57]]],[12259,257671,120,1,0,5,2,7,[[30621,12,299.98,77.99],[30622,31,101.97,37.02],[30623,30,232.4,111.55]]],[12419,261034,120,3,0,5,4,7,[[31081,15,87.96,38.7]]],[12494,262611,120,3,0,5,4,8,[[31257,32,80.0,37.6],[31259,2,299.95,80.99],[31256,13,379.98,174.79],[31258,15,48.98,22.04]]],[12504,262821,120,3,0,5,4,8,[[31283,13,387.98,116.39],[31284,15,98.96,-22.27]]],[12535,263473,144,1,0,6,2,7,[[31373,5,114.39,-34.32],[31374,31,151.16,-105.81],[31375,15,185.93,13.94]]],[12584,264503,120,3,0,5,4,8,[[31498,2,283.45,136.06],[31497,15,92.96,-1.12]]],[12752,268034,72,3,1,3,4,6,[[31908,30,95.98,44.15]]],[12864,270388,12,2,0,1,0,7,[[32162,12,293.98,102.89]]],[12968,272575,96,3,2,4,4,6,[[32422,27,44.54,11.58],[32423,38,18.99,4.75],[32424,13,299.99,104.99],[32426,31,59.99,26.99],[32425,2,263.96,126.7]]],[13024,273752,120,3,0,5,4,7,[[32578,13,387.98,82.64],[32579,2,111.58,40.17],[32577,2,284.95,99.73]]],[13091,275160,48,3,1,2,4,6,[[32747,5,109.19,12.34],[32748,12,293.98,22.05],[32749,2,199.17,29.88],[32745,32,227.5,25.71],[32746,15,175.93,15.48]]],[13120,275770,144,3,0,6,4,7,[[32814,26,347.97,-82.82]]],[13232,278124,72,1,0,3,2,7,[[33103,5,129.99,48.1],[33102,2,115.18,14.4]]],[13271,278944,48,0,0,2,1,7,[[33204,5,127.39,59.87]]],[13413,281929,96,3,2,4,4,8,[[33594,32,207.5,67.44],[33595,26,169.98,76.49],[33596,32,150.0,40.5],[33593,2,201.57,22.78]]],[13438,282454,96,3,2,4,4,8,[[33676,26,83.99,-19.99],[33675,5,113.09,36.75],[33674,26,175.98,15.49],[33672,31,79.98,37.59],[33673,2,158.37,39.59]]],[13463,282980,96,3,2,4,4,6,[[33731,5,127.39,-89.17],[33729,13,327.98,144.31],[33732,2,167.37,20.92],[33728,2,163.77,53.23],[33730,26,499.95,156.48]]],[13488,283505,96,3,2,4,4,7,[[33800,32,194.0,58.2],[33801,15,45.48,10.1]]],[13505,283863,144,3,0,6,4,7,[[33845,26,87.99,22.88]]],[13577,285376,72,3,1,3,4,8,[[34020,26,94.99,30.4],[34022,5,129.99,42.9],[34021,32,45.5,12.74],[34023,26,239.98,103.19]]],[13583,285502,96,3,2,4,4,8,[[34032,32,91.0,5.73]]],[13594,285734,120,3,0,5,4,8,[[34057,32,166.0,10.46],[34056,32,164.0,57.4]]],[13785,289748,144,1,0,6,2,8,[[34516,32,44.0,8.36],[34517,17,195.99,23.52]]],[13842,290947,72,1,0,3,2,6,[[34689,12,251.98,78.87],[34688,2,201.57,75.59],[34690,32,247.5,27.97],[34686,31,163.96,81.98],[34687,15,84.97,9.6]]],[13886,291872,48,1,2,2,2,8,[[34774,5,114.39,41.52],[34773,2,284.95,0.0]]],[13911,292397,48,0,0,2,1,8,[[34819,13,391.98,188.15],[34817,17,149.99,-55.05],[34820,15,188.92,66.12],[34818,15,45.48,15.37]]],[13971,293658,48,3,1,2,4,8,[[34958,2,230.36,82.93],[34959,13,335.98,16.8]]],[14003,294331,48,0,0,2,1,7,[[35032,5,110.49,51.93],[35033,32,41.5,3.65]]],[14009,294457,12,2,2,0,0,8,[[35043,12,269.98,20.25],[35046,2,191.97,19.2],[35044,17,165.99,18.76],[35045,15,96.96,9.7]]],[14068,295697,96,3,3,4,4,6,[[35205,5,122.84,9.21],[35204,32,120.0,10.56],[35206,2,254.96,-186.88]]],[14131,297022,48,3,1,2,4,7,[[35362,27,25.59,-18.76],[35360,31,65.58,-4.66],[35358,31,105.57,26.39],[35361,32,237.5,-44.65],[35359,35,156.75,-2.19]]],[14255,299628,144,3,0,6,4,8,[[35661,15,159.94,27.99]]],[14283,300217,96,3,2,4,4,8,[[35736,32,126.0,12.6]]],[14513,305052,96,3,2,4,4,8,[[36301,37,97.95,-17.93],[36304,12,290.98,122.21],[36303,12,287.98,51.84],[36305,26,51.0,8.31],[36302,26,284.97,106.86]]],[14528,305367,96,3,2,4,4,7,[[36339,15,98.96,30.97]]],[14605,306985,144,1,0,6,2,8,[[36531,39,43.96,15.38],[36532,5,129.99,28.6],[36533,15,149.94,50.68]]],[14669,308331,120,1,0,5,2,7,[[36696,26,479.95,148.79]]],[14761,310265,12,2,2,0,0,6,[[36934,5,113.09,8.48],[36935,13,363.98,136.49],[36936,31,197.95,31.67],[36937,15,193.92,44.6]]],[14958,314406,96,3,2,4,4,7,[[37456,2,113.98,6.84]]],[15113,317664,96,3,2,4,4,8,[[37817,31,107.97,52.91],[37818,2,105.58,15.84],[37816,2,104.38,30.27],[37815,31,75.58,23.66],[37814,17,179.99,34.2]]],[15199,319472,120,3,0,5,4,6,[[38017,2,254.96,67.05]]],[15258,320712,96,3,2,4,4,8,[[38157,2,58.79,19.11],[38158,32,99.0,1.98]]],[15363,322919,96,3,2,4,4,8,[[38413,5,129.99,13.0],[38415,31,34.79,16.7],[38414,27,45.9,15.15],[38412,31,59.99,29.99]]],[15378,323234,96,3,2,4,4,8,[[38458,27,29.75,7.74],[38460,12,296.98,2.97],[38457,12,293.98,114.65],[38459,13,331.98,149.39]]],[15397,323634,72,3,1,3,4,8,[[38509,38,11.24,0.42],[38508,12,245.98,-368.98],[38507,2,113.38,30.61]]],[15416,324033,48,3,1,2,4,8,[[38540,15,247.4,89.81]]],[15489,325568,120,3,0,5,4,8,[[38716,39,44.96,12.14],[38718,5,116.99,51.48],[38717,32,112.5,-14.06]]],[15516,326135,48,3,1,2,4,8,[[38788,15,41.48,4.69]]],[15850,333156,144,3,0,6,4,7,[[39618,2,52.19,5.22],[39616,13,379.98,33.44],[39617,15,244.9,85.72]]],[15856,333282,48,3,1,2,4,7,[[39631,31,159.96,-38.87],[39632,38,63.71,24.85],[39634,2,52.79,19.8],[39635,15,94.96,33.24],[39633,15,247.4,-371.1]]],[15909,334396,120,3,0,5,4,7,[[39742,26,79.99,-53.35],[39743,5,113.09,-22.62],[39741,15,43.98,-70.37]]],[15925,334733,144,3,3,6,4,7,[[39783,13,383.98,98.3]]],[15946,335174,48,3,1,2,4,7,[[39842,12,239.98,110.39],[39843,2,98.38,-1.38]]],[15987,336036,48,0,0,2,1,8,[[39953,5,124.79,56.16],[39951,5,123.49,40.13],[39952,31,66.38,7.77],[39954,15,122.95,18.44]]],[16142,339294,72,3,1,3,4,7,[[40288,15,41.98,-61.59],[40285,5,109.19,22.93],[40289,32,87.0,-14.53],[40286,26,245.98,64.69],[40287,2,227.96,68.39]]],[16169,339862,120,3,0,5,4,8,[[40350,32,240.0,-115.2],[40349,17,185.99,-44.27]]],[16196,340429,48,3,1,2,4,8,[[40423,5,120.89,3.63],[40422,15,179.93,-44.98]]],[16381,344318,48,1,2,2,2,6,[[40898,5,120.89,50.77],[40897,26,57.0,-13.57],[40896,2,115.18,40.31]]],[16480,346399,144,3,0,6,4,8,[[41167,13,319.98,105.59],[41166,2,134.98,64.79],[41168,2,254.96,73.43],[41165,17,149.99,72.0],[41169,15,134.95,11.88]]],[16547,347808,72,3,1,3,4,8,[[41318,43,61.35,-18.41]]],[16873,354660,96,3,2,4,4,7,[[42169,13,391.98,152.87],[42168,12,239.98,30.0],[42171,32,90.0,32.67],[42170,32,150.0,51.0]]],[16894,355102,120,3,0,5,4,8,[[42234,26,290.97,130.94],[42235,32,245.0,105.35],[42233,34,23.74,11.63],[42236,15,139.44,68.33]]],[16906,355354,48,3,1,2,4,8,[[42263,31,167.96,14.78]]],[16914,355522,120,3,0,5,4,6,[[42282,17,188.99,90.72]]],[16916,355564,48,3,1,2,4,7,[[42288,12,287.98,129.59]]],[16988,357078,96,3,2,4,4,8,[[42469,2,56.99,14.82],[42470,13,395.98,128.69]]],[17023,357813,48,0,0,2,1,8,[[42566,5,109.19,-47.61],[42569,12,278.98,72.54],[42567,2,98.38,-65.62],[42568,15,187.43,-2.44]]],[17035,358066,144,3,3,6,4,8,[[42596,32,82.0,27.72]]],[17159,360672,120,3,0,5,4,8,[[42907,12,278.98,131.12]]],[17182,361156,72,3,1,3,4,6,[[42965,17,181.99,87.36],[42966,5,103.99,7.8],[42963,38,17.59,6.16],[42964,2,172.77,12.96],[42967,26,327.97,19.68]]],[17369,365087,120,3,0,5,4,7,[[43404,32,187.5,88.13],[43406,31,36.39,2.55],[43405,2,156.57,75.16]]],[17396,365654,48,3,1,2,4,8,[[43476,13,347.98,108.92],[43477,32,130.5,21.27]]],[17455,366894,144,3,0,6,4,8,[[43629,31,116.37,39.57],[43628,26,439.96,131.99],[43632,32,220.0,110.0],[43631,32,217.5,21.75],[43630,15,169.93,6.8]]],[17480,367420,144,3,0,6,4,6,[[43698,5,97.49,38.02],[43697,12,269.98,70.2],[43700,17,179.99,45.0],[43699,2,269.96,129.58]]],[17490,367630,144,3,0,6,4,8,[[43723,32,198.0,67.32],[43722,32,196.0,92.12],[43724,23,88.18,41.44]]],[17556,369017,48,3,1,2,4,8,[[43901,13,371.98,182.27],[43900,12,251.98,123.47]]],[17599,369921,120,3,0,5,4,8,[[43997,31,119.97,34.79],[43998,17,193.99,95.06]]],[17742,372927,72,1,0,3,2,6,[[44337,15,41.98,18.89],[44336,15,41.48,14.02],[44335,5,110.49,49.72]]],[17754,373180,120,1,0,5,2,7,[[44369,5,116.99,42.47],[44372,32,45.0,3.38],[44371,32,44.0,-4.97],[44368,12,251.98,-57.7],[44370,2,99.58,34.85]]],[17863,375471,96,3,2,4,4,8,[[44631,12,287.98,141.11],[44630,12,284.98,122.54],[44629,43,26.86,1.07]]],[17887,375975,72,1,0,3,2,8,[[44686,13,359.98,140.39],[44687,31,115.17,11.52]]],[18016,378687,48,3,1,2,4,8,[[45020,38,89.96,26.09],[45019,32,198.0,61.97]]],[18021,378792,48,3,1,2,4,8,[[45032,2,50.99,5.76],[45031,13,391.98,105.83],[45034,17,149.99,55.5],[45033,17,199.99,94.0]]],[18073,379885,48,0,0,2,1,6,[[45168,15,191.92,-44.72],[45167,32,176.0,-44.0],[45169,26,449.96,45.0]]],[18266,383942,48,3,1,2,4,8,[[45655,5,97.49,43.87],[45656,12,254.98,114.74],[45657,31,77.58,36.46],[45654,26,269.97,89.09],[45653,2,201.57,64.5]]],[18303,384720,96,3,2,4,4,6,[[45746,5,120.89,12.09],[45744,2,178.17,11.22],[45745,26,387.96,38.8]]],[18420,387179,144,3,3,6,4,8,[[46034,5,129.99,53.3],[46036,13,391.98,180.31],[46033,2,158.37,49.57],[46037,31,119.97,-191.95],[46035,2,278.95,125.53]]],[18425,387284,144,3,0,6,4,8,[[46051,17,193.99,70.42],[46050,17,191.99,3.84],[46049,12,248.98,107.06],[46048,12,245.98,118.07]]],[18459,387999,120,3,0,5,4,8,[[46147,13,331.98,139.43]]],[18567,390269,72,3,1,3,4,8,[[46413,5,120.89,58.03]]],[18621,391404,48,3,1,2,4,7,[[46539,17,185.99,-158.09],[46540,32,83.0,9.38]]],[18714,393359,48,0,0,2,1,7,[[46768,5,118.29,54.41],[46771,31,70.38,8.45],[46769,17,179.99,84.6],[46770,15,86.97,40.87]]],[18841,396029,48,3,1,2,4,6,[[47122,2,152.97,53.54],[47121,32,176.0,-7.57],[47123,13,347.98,-243.59],[47120,15,47.98,-2.06]]],[18886,396975,48,3,1,2,4,6,[[47241,32,232.5,49.06],[47242,15,139.44,13.94],[47240,15,149.94,-89.96]]],[18899,397248,120,1,0,5,2,8,[[47269,13,347.98,167.03]]],[19077,400990,72,3,1,3,4,6,[[47690,17,179.99,75.6],[47689,15,181.93,61.86]]],[19450,408831,144,3,0,6,4,7,[[48611,32,250.0,-37.5],[48612,34,104.96,27.6],[48613,12,251.98,31.5]]],[19515,410197,144,1,0,6,2,8,[[48774,13,339.98,127.49],[48775,26,167.98,60.98]]],[19550,410933,144,1,0,6,2,8,[[48875,5,106.59,52.23],[48872,5,103.99,30.16],[48873,13,299.99,87.0],[48874,15,41.98,20.15]]],[19594,411858,120,3,3,5,4,8,[[48988,13,391.98,-9.8],[48987,31,79.98,29.99]]],[19687,413812,72,3,1,3,4,7,[[49211,13,395.98,-989.95],[49209,32,194.0,95.06],[49210,15,134.95,28.34]]],[19696,414002,48,0,0,2,1,8,[[49243,5,120.89,-23.09]]],[19987,420119,48,0,0,2,1,8,[[49966,5,129.99,54.6],[49965,5,128.69,1.54],[49967,31,107.97,38.87],[49968,17,179.99,13.5]]],[20082,422116,72,3,1,3,4,8,[[50196,5,116.99,11.7],[50195,5,114.39,5.72],[50194,15,148.44,-118.75]]],[20083,422137,48,0,0,2,1,7,[[50198,13,327.98,0.0],[50197,26,185.98,85.55],[50199,26,239.98,115.19]]],[20403,428863,48,0,0,2,1,16,[[50944,2,53.99,24.3],[50943,12,224.99,40.5],[50941,26,293.97,76.43],[50942,43,85.32,-9.64],[50945,17,191.99,57.6]]],[20483,430545,96,3,2,4,4,13,[[51121,31,37.79,18.14],[51120,26,181.98,66.06]]],[20535,431638,144,1,0,6,2,13,[[51288,12,290.98,101.84],[51286,13,379.98,-291.45],[51287,34,67.47,23.62]]],[20585,432689,144,1,0,6,2,15,[[51430,5,122.84,41.52],[51431,12,272.98,131.03],[51432,32,96.0,-8.26]]],[20723,435590,96,3,2,4,4,13,[[51781,32,47.5,-78.38],[51780,26,284.97,62.69]]],[20773,436641,96,3,2,4,4,16,[[51911,26,165.98,6.64],[51910,13,379.98,117.79]]],[20789,436977,120,3,0,5,4,14,[[51962,23,44.09,16.31],[51961,5,114.39,-24.82],[51960,13,335.98,167.99]]],[20931,439962,48,3,1,2,4,16,[[52295,26,474.95,151.98],[52296,2,248.96,74.69],[52294,5,97.49,-19.5],[52297,12,245.98,108.23],[52298,26,327.97,137.75]]],[20947,440299,72,1,0,3,2,16,[[52342,5,113.09,52.02],[52340,13,359.98,129.59],[52339,12,260.98,44.37],[52343,18,113.98,29.64],[52341,32,237.5,61.75]]],[20982,441034,48,0,0,2,1,15,[[52437,26,95.99,3.55],[52440,5,103.99,5.2],[52438,13,331.98,83.0],[52439,2,116.38,39.34]]],[21321,448160,48,0,0,2,1,15,[[53317,12,269.98,6.75],[53316,2,235.16,61.14]]],[21419,450220,48,0,0,2,1,15,[[53573,2,56.99,14.25],[53574,5,123.49,12.35],[53572,12,278.98,0.0],[53570,32,217.5,68.08],[53571,15,42.48,12.24]]],[21481,451524,48,3,1,2,4,14,[[53719,5,122.84,60.19],[53718,26,489.95,230.28],[53717,17,193.99,-108.63]]],[21581,453626,48,3,1,2,4,13,[[53956,31,71.98,8.13],[53957,32,247.5,-371.25]]],[21589,453794,120,3,0,5,4,13,[[53979,2,260.96,-60.8],[53977,12,263.98,-3.7],[53978,2,95.98,26.4],[53976,32,144.0,-28.8],[53975,15,247.4,74.22]]],[21617,454382,72,3,1,3,4,16,[[54054,34,23.74,-5.53],[54051,12,287.98,75.74],[54050,13,377.98,-70.3],[54052,31,135.97,10.2],[54053,17,169.99,19.21]]],[21654,455160,120,3,0,5,4,14,[[54143,5,129.99,22.1],[54142,15,119.95,9.96],[54141,15,37.49,3.75]]],[21739,456947,120,3,0,5,4,15,[[54392,17,149.99,1.5],[54393,32,160.0,48.0]]],[21805,458334,144,3,0,6,4,16,[[54533,31,104.37,-28.29]]],[21844,459154,120,3,0,5,4,16,[[54618,5,107.89,12.19],[54621,32,47.5,16.63],[54619,28,68.58,0.0],[54617,32,176.0,11.09],[54620,15,193.92,85.33]]],[21869,459680,120,3,0,5,4,13,[[54685,5,120.89,58.03],[54684,34,24.24,11.64],[54686,2,176.37,82.89],[54687,35,151.29,72.62]]],[21872,459743,72,3,1,3,4,14,[[54694,2,287.95,-64.79],[54695,2,50.99,24.99],[54696,13,331.98,-531.17]]],[21876,459827,48,3,1,2,4,16,[[54709,5,124.79,42.18],[54708,5,123.49,56.81]]],[21969,461782,120,3,0,5,4,13,[[54948,31,189.95,-2.47],[54949,13,359.98,45.0],[54946,17,199.99,72.6],[54945,31,66.38,-99.58],[54947,31,132.77,-26.55]]],[22129,465145,48,0,0,2,1,16,[[55386,13,391.98,34.1],[55389,12,290.98,-451.02],[55387,26,377.96,-661.43],[55388,2,284.95,-470.17]]],[22200,466637,144,3,0,6,4,16,[[55573,5,109.19,31.67],[55571,13,347.98,117.62],[55572,2,109.18,40.94]]],[22216,466974,48,1,2,2,2,16,[[55614,17,173.99,-19.66],[55613,15,44.98,-31.49]]],[22247,467625,48,0,0,2,1,13,[[55708,12,254.98,53.55],[55709,35,176.77,63.64],[55705,31,173.96,74.8],[55706,17,193.99,67.9],[55707,15,199.92,12.0]]],[22314,469034,120,3,0,5,4,15,[[55863,19,88.0,24.64]]],[22520,473364,144,1,0,6,2,15,[[56366,32,186.0,-148.8]]],[22554,474079,120,3,0,5,4,15,[[56438,15,193.92,-66.9],[56439,31,197.95,24.74]]],[22572,474457,72,3,1,3,4,14,[[56478,2,203.97,97.9],[56477,26,99.99,31.3]]],[22637,475823,72,3,1,3,4,16,[[56640,5,106.59,22.7],[56638,13,399.98,25.2],[56639,2,223.16,-345.9],[56637,26,399.96,119.99],[56636,15,44.98,1.8]]],[22641,475908,48,1,2,2,2,16,[[56650,15,244.9,61.23],[56651,2,59.99,6.78],[56649,12,239.98,83.99]]],[22645,475992,144,3,0,6,4,14,[[56662,31,163.96,40.99],[56663,15,94.96,23.74]]],[22656,476223,48,0,0,2,1,14,[[56694,17,149.99,43.5],[56693,5,114.39,31.46],[56691,5,113.09,48.63],[56695,2,47.99,24.0],[56692,15,45.48,12.28]]],[22693,477001,48,0,0,2,1,16,[[56796,31,34.79,3.93],[56797,13,387.98,-620.77],[56795,32,150.0,-315.0]]],[22792,479082,72,3,1,3,4,16,[[57050,5,116.99,39.78],[57049,12,284.98,88.34],[57048,13,331.98,156.03]]],[22971,482844,48,0,0,2,1,14,[[57492,26,98.99,47.52],[57493,34,97.96,35.56]]],[23031,484106,12,2,2,0,0,15,[[57659,32,237.5,17.81],[57658,15,169.93,14.95]]],[23037,484232,12,2,2,0,0,16,[[57683,32,247.5,118.8],[57682,32,245.0,63.7],[57681,32,242.5,24.25]]],[23039,484274,12,2,2,0,0,15,[[57689,15,49.98,6.25]]],[23092,485388,72,3,1,3,4,13,[[57821,15,41.48,3.32],[57820,2,59.39,16.63],[57819,13,395.98,43.56],[57822,2,227.96,79.79]]],[23229,488268,120,3,0,5,4,16,[[58169,31,115.17,31.1],[58168,15,95.96,3.84]]],[23384,491526,120,3,0,5,4,13,[[58517,30,89.98,30.41],[58515,35,127.96,35.19],[58516,15,149.94,43.48]]],[23389,491631,120,3,0,5,4,15,[[58524,15,44.98,1.8],[58522,26,283.47,-737.03],[58523,2,215.96,60.47]]],[23456,493039,48,3,1,2,4,14,[[58688,5,110.49,-73.7],[58689,12,245.98,-180.31],[58686,12,239.98,63.12],[58687,31,167.96,46.19]]],[23459,493102,120,3,0,5,4,16,[[58698,5,118.29,-35.49],[58700,2,50.99,15.3],[58699,13,327.98,108.23],[58701,15,97.96,7.84]]],[23485,493649,144,3,0,6,4,15,[[58756,32,166.0,33.2],[58757,17,165.99,-127.32]]],[23508,494132,12,2,2,0,0,14,[[58814,15,127.45,-223.04]]],[23698,498126,96,3,2,4,4,13,[[59289,5,107.89,36.47],[59288,13,351.98,131.99],[59287,43,52.45,-4.62],[59290,15,44.98,15.29]]],[23713,498442,48,0,0,2,1,15,[[59321,5,114.39,33.17],[59319,26,189.98,61.74],[59322,32,200.0,96.0],[59323,17,169.99,-148.74],[59320,17,167.99,50.4]]],[23728,498757,96,1,0,4,2,13,[[59361,5,123.49,-67.92],[59360,2,224.96,103.48]]],[23845,501216,144,3,0,6,4,13,[[59681,5,97.49,46.8],[59679,2,278.95,103.21],[59680,30,141.75,68.04]]],[23891,502183,48,3,3,2,4,13,[[59808,34,41.98,18.89]]],[23905,502478,48,0,0,2,1,15,[[59835,12,251.98,-201.59],[59836,20,103.71,36.3],[59837,32,247.5,27.97]]],[23925,502898,144,3,0,6,4,14,[[59881,32,250.0,15.0],[59880,12,278.98,119.96],[59882,32,186.0,89.28]]],[23939,503192,120,3,0,5,4,16,[[59927,37,96.95,44.6],[59926,26,439.96,137.71],[59925,31,149.96,50.69]]],[24035,505210,144,3,0,6,4,16,[[60135,17,191.99,-76.8],[60136,32,196.0,-509.6],[60134,32,194.0,-31.62],[60133,15,249.9,-17.74]]],[24132,507249,72,3,1,3,4,14,[[60376,26,94.99,19.95],[60375,2,227.96,109.42]]],[24188,508427,96,1,0,4,2,13,[[60510,13,395.98,5.15],[60511,2,179.97,-33.83]]],[24292,510613,72,3,1,3,4,15,[[60763,5,129.99,28.6]]],[24354,511916,120,3,0,5,4,16,[[60915,32,187.5,65.63]]],[24458,514102,48,0,0,2,1,14,[[61209,5,97.49,-21.16],[61208,12,283.48,67.47],[61210,2,191.97,9.6],[61207,17,163.99,18.53]]],[24555,516141,144,3,0,6,4,16,[[61478,5,116.99,31.59],[61477,13,371.98,85.56],[61475,2,227.96,25.76],[61476,17,173.99,-2.26],[61479,15,125.95,60.46]]],[24589,516856,120,3,0,5,4,15,[[61571,15,249.9,31.24],[61573,31,113.97,18.58],[61572,34,62.97,3.97]]],[24727,519757,72,1,0,3,2,15,[[61941,15,217.41,28.26],[61937,13,351.98,114.39],[61938,2,117.58,14.7],[61939,32,142.5,-95.05],[61940,2,211.16,-44.98]]],[24932,524066,48,0,0,2,1,14,[[62473,5,126.09,-7.94],[62472,2,143.98,41.75],[62471,32,145.5,-101.85],[62474,2,201.57,35.27]]],[25122,528060,48,0,0,2,1,13,[[62955,5,122.84,25.92],[62953,2,53.99,-44.97],[62954,35,23.99,-0.31],[62951,13,347.98,160.07],[62952,2,170.07,44.22]]],[25227,530267,72,3,1,3,4,14,[[63218,32,49.0,5.39],[63220,13,387.98,43.84],[63219,31,78.38,4.62]]],[25314,532096,120,3,0,5,4,13,[[63414,32,144.0,37.44]]],[25405,534009,144,1,0,6,2,15,[[63638,5,109.19,52.41],[63637,5,107.89,31.29],[63639,2,251.96,60.47]]],[25422,534366,72,3,1,3,4,13,[[63680,17,175.99,47.52],[63679,17,173.99,80.04],[63677,13,335.98,164.63],[63678,15,134.95,66.12]]],[25479,535564,120,3,0,5,4,14,[[63830,38,36.38,16.74],[63831,31,143.96,56.15],[63832,26,399.96,179.98]]],[25576,537603,48,1,2,2,2,16,[[64071,5,123.49,30.87],[64069,5,122.84,42.99],[64068,31,67.98,29.23],[64067,27,116.44,33.77],[64070,15,189.92,56.98]]],[25578,537645,48,0,0,2,1,16,[[64078,26,98.99,26.03],[64075,5,127.39,7.9],[64079,13,339.98,-283.21],[64076,13,335.98,157.91],[64077,34,124.95,34.99]]],[25655,539264,144,3,3,6,4,14,[[64246,12,239.98,66.0]]],[25766,541597,48,3,1,2,4,14,[[64517,38,52.89,5.98]]],[25846,543279,48,3,3,2,4,13,[[64694,15,181.93,45.48]]],[25848,543321,96,3,2,4,4,15,[[64701,17,159.99,16.0],[64702,15,82.97,12.45],[64700,5,109.19,-24.57]]],[25861,543594,48,0,0,2,1,16,[[64726,26,89.99,-148.49],[64725,5,114.39,-177.31]]],[25909,544603,120,3,0,5,4,14,[[64852,12,299.98,26.4],[64851,34,43.98,-29.91]]],[26087,548345,72,3,1,3,4,16,[[65293,26,98.99,24.75],[65294,2,232.76,37.24],[65295,15,82.97,-11.45],[65296,13,391.98,-337.1]]],[26149,549648,120,3,0,5,4,14,[[65463,38,12.59,3.27]]],[26194,550594,120,3,0,5,4,14,[[65563,12,248.98,64.74],[65560,2,224.96,-15.97],[65564,17,185.99,14.88],[65561,15,179.93,67.47],[65562,13,335.98,-257.7]]],[26332,553495,72,3,1,3,4,16,[[65899,2,290.95,75.65]]],[26336,553579,48,1,2,2,2,13,[[65910,40,61.43,29.48],[65914,5,106.59,27.71],[65911,5,103.99,-280.78],[65913,12,293.98,146.99],[65912,31,116.37,55.86]]],[26617,559486,72,1,0,3,2,16,[[66663,2,52.79,-5.97],[66662,12,299.98,-130.79],[66664,31,63.98,4.03],[66661,13,351.98,48.57]]],[26762,562534,72,3,1,3,4,14,[[67056,17,179.99,38.34]]],[26799,563311,120,1,0,5,2,14,[[67146,32,232.5,-360.38],[67145,32,227.5,97.83],[67147,13,363.98,40.4]]],[26931,566086,48,0,0,2,1,13,[[67466,26,371.96,116.42]]],[26953,566549,96,1,0,4,2,14,[[67513,2,143.98,9.07],[67512,13,363.98,-283.91],[67511,13,359.98,-593.97],[67510,13,351.98,127.77]]],[26998,567495,96,3,2,4,4,13,[[67621,17,185.99,62.86],[67622,32,225.0,2.7]]],[27142,570522,72,1,0,3,2,15,[[68001,5,107.89,29.67],[67999,5,106.59,36.24],[67997,43,14.87,7.29],[67998,30,121.25,36.38],[68000,15,74.97,20.99]]],[27162,570942,72,1,0,3,2,15,[[68043,2,272.95,128.29],[68042,2,269.96,78.29]]],[27211,571972,48,3,1,2,4,14,[[68171,5,120.89,4.84],[68170,5,118.29,10.41],[68169,13,387.98,182.35]]],[27230,572371,144,3,0,6,4,16,[[68222,2,101.98,19.38],[68223,32,130.5,61.34],[68224,2,290.95,72.74]]],[27507,578194,48,0,0,2,1,16,[[68850,5,109.19,36.91],[68851,2,293.95,102.88],[68849,13,347.98,-556.77]]],[27567,579455,72,1,0,3,2,13,[[69009,15,41.48,19.91],[69013,28,33.07,15.87],[69011,5,103.99,29.12],[69012,32,130.5,62.64],[69010,14,67.48,9.45]]],[27604,580233,120,3,0,5,4,16,[[69113,2,201.57,96.75],[69112,17,181.99,87.36],[69110,15,43.98,15.39],[69114,5,97.49,25.35],[69111,13,327.98,101.67]]],[27972,587969,72,1,0,3,2,16,[[70005,19,21.34,10.67],[70003,15,48.48,20.36],[70004,5,128.69,-7.59],[70001,12,260.98,88.21],[70002,31,193.95,67.88]]],[27995,588452,144,3,0,6,4,15,[[70060,17,193.99,-12.22],[70061,32,97.0,26.19]]],[28043,589461,96,1,0,4,2,13,[[70160,27,50.94,-3.21],[70161,34,95.96,26.87],[70159,26,484.95,-355.47],[70158,2,239.96,89.99],[70157,17,173.99,63.16]]],[28124,591164,120,3,0,5,4,16,[[70329,27,43.64,3.27],[70330,12,272.98,-200.1],[70331,32,95.0,8.36]]],[28143,591563,96,3,2,4,4,16,[[70375,15,188.92,49.12],[70376,32,47.5,-31.68],[70377,13,395.98,-316.78]]],[28245,593707,144,3,0,6,4,13,[[70645,13,383.98,61.44]]],[28407,597113,48,0,0,2,1,16,[[71096,26,399.96,20.0],[71098,2,218.36,63.33],[71097,17,173.99,50.46],[71095,17,169.99,0.0]]],[28486,598773,48,1,2,2,2,15,[[71296,38,29.38,-18.8],[71295,5,113.09,-74.64],[71293,12,284.98,133.94],[71294,26,245.98,-12.3]]],[28572,600581,72,3,1,3,4,14,[[71501,5,124.79,-49.92],[71502,31,66.38,8.3],[71500,31,65.58,10.49],[71503,32,220.0,105.6],[71504,13,339.98,95.2]]],[28627,601737,72,1,0,3,2,14,[[71644,2,59.39,4.16],[71641,2,58.79,27.63],[71645,30,91.0,30.03],[71643,15,169.93,49.28],[71642,13,335.98,161.27]]],[28732,603944,72,1,0,3,2,14,[[71927,37,50.97,14.27],[71925,15,185.93,7.44],[71923,5,110.49,49.72],[71924,35,40.79,18.36],[71926,35,121.56,59.57]]],[28773,604806,96,3,2,4,4,15,[[72010,32,41.5,-30.42]]],[28898,607434,96,3,2,4,4,14,[[72321,26,379.96,178.58]]],[28910,607686,144,1,0,6,2,15,[[72343,32,46.5,-5.25],[72346,12,296.98,22.27],[72344,26,296.97,89.09],[72345,13,377.98,185.21]]],[28956,608653,48,3,1,2,4,16,[[72452,17,199.99,70.0],[72451,2,104.38,10.44],[72453,2,232.76,55.4]]],[28985,609263,144,3,0,6,4,13,[[72518,12,299.98,56.4],[72521,32,182.0,20.57],[72520,32,180.0,63.0],[72519,15,217.41,70.66]]],[29013,609851,12,2,0,1,0,15,[[72595,5,126.09,-277.4],[72596,13,347.98,160.07]]],[29070,611049,144,1,0,6,2,13,[[72734,17,167.99,3.36],[72735,32,37.5,6.38]]],[29118,612058,96,3,2,4,4,13,[[72869,31,87.3,6.55],[72870,38,29.98,14.09],[72868,13,351.98,22.17]]],[29140,612521,144,1,0,6,2,14,[[72926,2,211.16,2.11],[72927,2,224.96,107.98]]],[29224,614287,120,3,0,5,4,15,[[73096,2,54.59,15.83],[73095,32,47.5,0.48]]],[29281,615485,48,3,1,2,4,15,[[73247,15,74.97,29.99],[73244,26,193.98,21.34],[73243,2,176.37,-35.27],[73246,2,290.95,-63.14],[73245,2,287.95,-211.07]]],[29287,615611,72,3,1,3,4,16,[[73271,2,57.59,-10.08],[73270,12,260.98,-49.06],[73272,26,474.95,154.36]]],[29316,616221,48,3,1,2,4,15,[[73351,26,479.95,9.6],[73352,17,191.99,92.16],[73350,26,86.99,27.23],[73349,32,132.0,54.12]]],[29337,616662,72,3,1,3,4,13,[[73394,5,126.09,59.26],[73398,12,299.98,143.99],[73396,18,98.38,26.56],[73397,17,199.99,70.0],[73395,15,134.95,37.78]]],[29367,617293,12,2,0,1,0,14,[[73472,5,113.09,-38.79],[73470,5,110.49,49.72],[73474,2,208.77,-38.2],[73473,2,203.97,25.5],[73471,32,240.0,87.12]]],[29401,618007,48,3,1,2,4,16,[[73561,25,45.08,21.64],[73560,5,127.39,58.6],[73564,32,97.0,3.69],[73562,2,245.96,118.06],[73563,15,48.98,3.67]]],[29532,620761,12,2,2,0,0,16,[[73895,12,248.98,119.51],[73897,2,98.38,27.55],[73896,35,141.09,69.13],[73898,2,191.97,-143.98]]],[29783,626037,96,3,2,4,4,13,[[74530,15,143.94,-19.86],[74531,32,126.0,20.54]]],[29822,626857,72,3,1,3,4,16,[[74628,17,199.99,-11.4],[74629,13,359.98,-25.56],[74630,12,260.98,-182.69]]],[29931,629148,48,3,1,2,4,13,[[74873,2,223.16,75.43],[74872,15,159.94,6.4]]],[29963,629821,96,3,2,4,4,16,[[74933,12,284.98,-498.72],[74932,32,88.0,30.8]]],[30043,631503,96,1,0,4,2,15,[[75111,32,236.25,76.78],[75110,13,335.98,42.0]]],[30052,631692,72,3,1,3,4,16,[[75127,32,148.5,-4.31]]],[30141,633563,48,1,2,2,2,14,[[75334,2,58.79,21.16],[75337,12,224.99,89.99],[75336,17,165.99,43.16],[75335,13,347.98,167.03]]],[30158,633920,48,0,0,2,1,15,[[75382,17,175.99,-17.6],[75380,15,87.96,8.8],[75383,5,113.09,35.4],[75379,12,251.98,-15.87],[75381,2,226.76,62.36]]],[30203,634866,96,3,2,4,4,13,[[75477,12,287.98,100.79]]],[30241,635665,48,1,2,2,2,16,[[75562,5,118.29,7.33],[75563,12,299.98,93.89],[75561,32,200.0,-22.8]]],[30321,637346,48,3,1,2,4,14,[[75784,31,37.19,3.72],[75783,12,299.98,-202.49],[75782,2,201.57,58.05]]],[30364,638250,120,1,0,5,2,14,[[75902,35,30.39,-43.55],[75901,32,124.5,-87.15],[75900,2,218.36,-145.65]]],[30676,644809,48,0,0,2,1,14,[[76636,12,269.98,75.59],[76637,15,124.45,36.09]]],[30753,646427,96,3,2,4,4,14,[[76823,5,97.49,30.52],[76820,12,263.98,-149.68],[76822,32,237.5,-197.84],[76821,32,236.25,47.25],[76819,15,185.93,50.2]]],[30754,646448,120,3,0,5,4,14,[[76825,31,100.77,-256.98],[76824,2,239.96,117.58],[76826,31,127.97,8.06],[76828,17,175.99,88.0],[76827,15,86.97,10.87]]],[30767,646722,72,3,1,3,4,14,[[76859,32,242.5,-103.06],[76856,17,189.99,64.22],[76858,5,110.49,-66.29],[76860,2,191.97,16.89],[76857,15,43.48,19.13]]],[30791,647226,48,3,1,2,4,14,[[76923,15,43.98,13.19],[76922,13,331.98,3.32]]],[30792,647247,72,3,1,3,4,14,[[76925,20,89.96,6.75],[76924,43,106.65,10.67],[76926,15,141.69,12.75]]],[30843,648319,96,3,2,4,4,14,[[77094,17,199.99,62.6],[77093,12,293.98,79.37]]],[30911,649748,48,1,2,2,2,14,[[77253,12,278.98,69.75]]],[30956,650694,48,1,2,2,2,14,[[77367,2,104.38,29.23]]],[31097,653658,72,1,0,3,2,14,[[77705,2,44.99,21.15]]],[31108,653890,96,3,2,4,4,14,[[77730,31,135.97,-9.65],[77731,2,224.96,-196.84],[77732,17,163.99,-98.4]]],[31167,655130,72,3,1,3,4,14,[[77889,32,217.5,84.83],[77890,2,201.57,34.27],[77891,15,232.41,78.55],[77888,13,319.98,-12.16]]],[31311,658157,48,0,0,2,1,21,[[78267,17,179.99,63.0],[78270,5,123.49,33.34],[78268,5,122.84,38.45],[78269,12,260.98,75.68]]],[31634,664946,120,3,0,5,4,22,[[79047,26,254.97,79.04],[79048,26,363.96,174.7],[79049,2,251.96,118.42],[79051,39,45.45,11.82],[79050,13,351.98,84.48]]],[31661,665514,48,0,0,2,1,19,[[79123,2,56.69,27.21],[79126,32,87.0,41.76],[79125,15,87.96,22.87],[79124,15,86.97,43.48]]],[31738,667133,96,3,2,4,4,21,[[79317,18,166.2,-66.48],[79315,13,347.98,-24.71],[79314,13,339.98,40.8],[79316,12,283.48,-46.21],[79318,32,196.0,-509.6]]],[31745,667280,144,3,0,6,4,19,[[79338,5,129.99,16.25],[79337,5,128.69,25.74],[79336,26,175.98,-466.35],[79340,31,67.98,21.75],[79339,38,57.57,14.97]]],[31922,671000,72,3,1,3,4,21,[[79778,15,143.94,50.38],[79779,13,383.98,188.15],[79777,32,47.25,-31.52],[79780,31,140.76,18.72]]],[31944,671463,120,1,0,5,2,22,[[79845,32,93.0,8.18],[79846,37,81.96,28.69],[79847,17,191.99,24.0],[79848,15,82.97,8.3]]],[32096,674658,48,3,1,2,4,22,[[80269,27,23.51,7.76],[80270,12,278.98,97.64],[80267,2,248.96,87.14],[80268,31,173.96,52.19]]],[32237,677622,72,3,1,3,4,22,[[80613,5,127.39,43.31],[80614,15,199.92,55.98]]],[32240,677685,48,0,0,2,1,22,[[80628,39,37.96,9.87],[80626,5,129.99,61.1],[80629,26,173.98,56.54],[80625,43,75.55,27.43],[80627,13,335.98,161.27]]],[32500,683150,144,3,0,6,4,22,[[81279,2,49.79,13.94],[81278,31,39.99,5.6],[81280,13,347.98,90.48]]],[32517,683508,72,3,1,3,4,22,[[81325,5,107.89,-178.02],[81328,32,47.25,-2.03],[81327,31,75.58,23.66],[81324,17,199.99,62.6],[81326,15,207.42,75.29]]],[32616,685589,48,3,1,2,4,20,[[81593,5,120.89,47.15],[81590,12,224.99,67.5],[81592,15,163.93,-39.84],[81589,15,237.41,14.72],[81591,23,167.36,6.69]]],[32646,686219,48,1,2,2,2,21,[[81670,12,269.98,101.24],[81671,2,105.58,29.56],[81672,32,99.0,-59.4],[81669,2,272.95,27.3],[81673,13,331.98,86.32]]],[32771,688847,48,0,0,2,1,19,[[81967,5,114.39,7.21],[81969,32,49.5,22.28],[81968,43,13.59,5.1]]],[32781,689057,48,1,2,2,2,22,[[81994,25,47.82,-19.13],[81996,32,37.5,17.63],[81995,26,115.2,43.2]]],[32826,690003,48,3,1,2,4,19,[[82098,27,111.96,52.62],[82101,31,195.95,96.02],[82099,12,263.98,116.15],[82100,13,387.98,139.67]]],[32898,691517,96,1,0,4,2,19,[[82286,32,182.0,-151.61],[82287,2,260.96,94.73]]],[32912,691811,48,0,0,2,1,21,[[82319,5,129.99,45.5],[82318,2,230.36,74.87],[82320,26,499.95,239.98],[82317,15,224.91,81.64],[82316,13,299.99,-249.89]]],[32949,692589,48,0,0,2,1,22,[[82417,32,245.0,110.25]]],[33047,694649,48,0,0,2,1,21,[[82618,32,196.0,63.7]]],[33148,696772,96,3,2,4,4,21,[[82873,32,225.0,4.5]]],[33167,697171,72,3,1,3,4,22,[[82913,5,120.89,-72.53],[82912,15,79.97,22.39],[82914,13,299.99,78.0]]],[33415,702384,144,1,0,6,2,22,[[83439,2,52.79,19.8],[83438,5,97.49,35.39],[83440,32,227.5,79.63]]],[33481,703772,48,0,0,2,1,19,[[83596,17,188.99,49.14],[83599,5,118.29,33.12],[83597,35,50.43,13.11],[83598,34,74.97,33.74]]],[33574,705727,120,1,0,5,2,20,[[83807,32,97.0,24.25],[83808,2,208.77,78.29],[83810,15,39.98,-31.99],[83809,15,193.92,65.55],[83806,13,347.98,156.59]]],[33576,705769,48,3,1,2,4,22,[[83814,32,42.0,5.25],[83817,15,84.97,6.37],[83815,15,195.92,92.08],[83816,2,156.57,-104.43]]],[33605,706378,144,3,0,6,4,22,[[83886,15,130.45,16.31],[83887,5,110.49,-13.81]]],[33724,708880,120,1,0,5,2,21,[[84165,32,91.0,6.83]]],[33748,709384,96,3,2,4,4,19,[[84222,32,225.0,78.75],[84223,17,175.99,-35.2]]],[33771,709868,48,1,2,2,2,22,[[84283,27,60.78,7.6],[84282,17,195.99,-2.74]]],[33776,709973,48,3,1,2,4,21,[[84294,13,319.98,159.99],[84293,5,109.19,14.19]]],[33777,709994,72,3,1,3,4,21,[[84295,38,50.37,23.17]]],[33926,713126,48,3,3,2,4,19,[[84672,5,118.29,13.37]]],[33966,713967,48,3,1,2,4,22,[[84754,15,43.98,19.79],[84755,2,50.99,5.61],[84756,27,81.45,36.65]]],[34056,715859,48,3,1,2,4,20,[[85011,2,199.17,14.94],[85009,38,50.97,17.23],[85008,5,114.39,33.17],[85007,12,260.98,125.27],[85010,2,163.77,-28.66]]],[34133,717477,12,2,2,0,0,22,[[85205,5,129.99,45.5],[85208,5,97.49,-85.31],[85207,34,74.97,-5.32],[85206,17,169.99,42.5]]],[34172,718297,72,3,1,3,4,22,[[85319,2,218.36,61.14],[85318,17,165.99,44.82],[85317,17,163.99,47.56],[85316,2,49.79,23.4]]],[34216,719222,48,3,1,2,4,19,[[85428,15,199.92,57.98],[85429,12,293.98,144.05]]],[34241,719747,48,3,1,2,4,22,[[85496,12,248.98,122.0]]],[34244,719810,120,3,0,5,4,22,[[85505,12,251.98,65.52],[85506,32,242.5,116.4]]],[34379,722648,120,1,0,5,2,20,[[85888,17,169.99,19.21],[85887,17,167.99,63.84]]],[34380,722669,144,1,0,6,2,19,[[85891,12,224.99,83.24],[85889,2,147.58,56.08],[85890,2,293.95,144.04],[85893,15,236.16,106.27],[85892,15,169.93,79.87]]],[34661,728576,48,3,1,2,4,21,[[86569,12,296.98,-128.59],[86568,2,191.97,57.59]]],[34724,729900,120,3,0,5,4,19,[[86721,15,37.49,9.75],[86722,5,123.49,58.04],[86719,5,122.84,42.99],[86720,26,359.96,104.39]]],[34766,730783,48,3,1,2,4,20,[[86851,13,339.98,85.0]]],[34817,731855,72,3,1,3,4,22,[[86982,17,167.99,1.68],[86983,2,58.79,8.11]]],[34823,731981,96,1,0,4,2,20,[[86999,32,87.0,27.23]]],[34933,734294,96,3,2,4,4,19,[[87281,17,199.99,96.0]]],[35057,736900,72,1,0,3,2,22,[[87558,26,82.99,14.52],[87557,32,84.0,-18.9],[87556,27,92.93,8.18],[87555,26,299.97,45.0]]],[35110,738014,48,0,0,2,1,21,[[87680,32,148.5,41.58],[87681,32,190.0,-297.73],[87682,32,236.25,-11.81],[87683,15,43.48,14.35]]],[35118,738182,96,3,2,4,4,19,[[87701,39,73.47,23.0],[87703,12,272.98,85.44],[87702,2,167.37,16.74]]],[35144,738729,120,3,3,5,4,21,[[87775,13,379.98,142.49],[87776,2,55.79,4.91],[87774,32,49.0,8.33]]],[35150,738855,48,0,0,2,1,22,[[87794,5,128.69,61.77],[87793,2,293.95,76.43],[87792,17,185.99,16.37]]],[35433,744804,96,3,2,4,4,22,[[88516,5,122.84,8.6],[88515,5,120.89,33.85],[88517,32,200.0,72.6],[88514,13,327.98,95.12]]],[35504,746296,120,3,0,5,4,19,[[88678,38,44.97,-3.96],[88680,5,122.84,-36.85],[88679,5,120.89,15.11],[88677,35,42.63,8.1],[88681,27,186.71,-84.02]]],[35599,748293,120,3,0,5,4,19,[[88893,32,84.0,40.32]]],[35636,749071,48,0,0,2,1,20,[[88992,2,49.19,14.27],[88991,12,272.98,131.03],[88993,32,132.0,64.68],[88990,13,363.98,127.39]]],[35754,751552,120,1,3,5,2,22,[[89287,15,224.91,103.46],[89284,13,299.99,108.89],[89283,5,97.49,25.35],[89285,26,181.98,66.06],[89286,2,283.45,-481.87]]],[35796,752434,48,0,0,2,1,22,[[89393,5,127.39,-46.75],[89392,2,54.59,-4.09],[89394,31,134.37,-94.06],[89391,15,49.48,-11.13]]],[35850,753570,144,3,0,6,4,22,[[89527,5,127.39,35.67],[89526,17,175.99,36.96],[89525,13,351.98,147.83]]],[35928,755209,48,0,0,2,1,22,[[89728,2,158.37,45.93]]],[36061,758005,48,0,0,2,1,22,[[90038,26,99.99,34.0]]],[36242,761810,48,0,0,2,1,22,[[90498,5,128.69,56.62],[90496,2,174.57,19.73],[90494,26,414.96,145.24],[90497,34,124.95,0.0],[90495,13,363.98,22.93]]],[36261,762209,48,3,1,2,4,20,[[90546,5,116.99,40.95],[90545,34,99.96,12.5]]],[36291,762840,48,1,2,2,2,20,[[90613,5,127.39,9.55],[90611,31,69.58,-29.22],[90612,15,199.92,17.59]]],[36309,763218,120,3,0,5,4,19,[[90654,31,70.38,26.75]]],[36337,763807,72,1,0,3,2,19,[[90720,5,120.89,54.4],[90717,2,107.98,-4.1],[90719,27,71.98,33.11],[90718,13,399.98,96.0]]],[36404,765215,120,3,0,5,4,20,[[90889,5,127.39,43.06],[90888,2,53.99,15.66],[90891,32,99.0,9.9],[90887,38,33.46,13.05],[90890,35,76.78,24.57]]],[36470,766602,144,3,0,6,4,22,[[91059,31,158.36,76.01]]],[36481,766834,12,2,0,1,0,20,[[91088,26,97.99,16.66],[91087,31,34.79,9.74],[91090,12,260.98,67.86],[91089,35,78.7,19.67]]],[36493,767086,96,3,2,4,4,22,[[91116,27,79.66,15.93],[91117,32,141.75,17.72],[91115,15,242.4,-642.37]]],[36578,768873,96,3,2,4,4,21,[[91306,5,126.09,60.52],[91304,32,37.5,6.11],[91305,32,94.5,0.0],[91307,2,203.97,57.11]]],[36587,769062,72,1,0,3,2,21,[[91324,15,204.92,12.91],[91321,26,248.98,87.14],[91323,30,100.77,42.33],[91320,32,168.0,47.04],[91322,13,319.98,-127.99]]],[36613,769608,96,1,0,4,2,20,[[91400,26,399.96,155.98],[91399,38,92.95,44.62],[91398,15,47.48,11.87]]],[36733,772131,96,3,2,4,4,20,[[91663,17,195.99,-39.2],[91662,13,371.98,125.73],[91661,2,163.77,32.75],[91660,32,142.5,44.6]]],[36779,773098,120,3,0,5,4,22,[[91782,37,94.45,44.39],[91785,15,41.48,2.61],[91784,26,84.99,29.75],[91783,2,59.39,19.3]]],[36913,775915,96,3,2,4,4,19,[[92119,5,123.49,59.28],[92117,30,105.6,2.11],[92116,32,232.5,27.9],[92118,15,249.9,74.97]]],[37088,779593,96,3,2,4,4,22,[[92539,17,197.99,49.5],[92538,17,195.99,66.24],[92537,2,50.39,11.09],[92540,2,115.18,31.1],[92541,31,140.76,67.57]]],[37171,781338,48,0,0,2,1,20,[[92753,5,129.99,42.25],[92752,13,319.98,28.16]]],[37320,784470,144,3,0,6,4,19,[[93175,5,113.09,32.8]]],[37417,786509,72,3,3,3,4,22,[[93394,13,339.98,-8.5],[93395,12,260.98,19.57]]],[37469,787602,120,3,0,5,4,21,[[93513,13,299.99,108.89],[93514,26,163.98,77.07],[93515,2,239.96,117.58]]],[37523,788737,96,3,2,4,4,22,[[93651,2,224.96,4.5],[93653,17,195.99,74.48],[93650,26,95.99,-4.8],[93652,15,131.95,-230.91]]],[37553,789368,96,3,2,4,4,20,[[93732,17,175.99,57.2],[93731,13,339.98,-110.49]]],[37628,790944,12,2,2,0,0,21,[[93906,17,175.99,40.48],[93908,5,97.49,11.02],[93904,12,272.98,62.79],[93907,26,391.96,29.4],[93905,31,145.56,-65.5]]],[37661,791638,48,1,2,2,2,22,[[93998,5,124.79,56.16],[94000,15,188.92,-136.97],[93999,13,371.98,37.2],[93997,13,363.98,163.79]]],[37669,791806,120,1,0,5,2,19,[[94024,26,278.97,72.53],[94022,2,152.97,53.54],[94025,13,391.98,132.49],[94021,13,387.98,151.31],[94023,31,36.39,11.83]]],[37691,792269,48,3,1,2,4,19,[[94079,31,188.95,92.59],[94078,5,113.09,50.89],[94077,13,351.98,-17.6]]],[37700,792458,48,0,0,2,1,20,[[94104,26,399.96,107.99],[94105,13,377.98,15.12]]],[37712,792710,72,3,1,3,4,22,[[94135,17,159.99,-18.24],[94137,15,189.92,-313.37],[94136,5,126.09,20.55],[94133,12,245.98,71.34],[94134,26,335.97,157.9]]],[37849,795590,120,3,0,5,4,22,[[94459,15,89.96,-21.86],[94461,12,251.98,-56.7],[94462,32,97.0,31.04],[94458,18,237.56,76.02],[94460,32,190.0,-5.51]]],[37873,796094,48,0,0,2,1,22,[[94536,12,284.98,133.94],[94535,32,99.0,11.19]]],[37888,796410,48,0,0,2,1,22,[[94574,2,248.96,124.48]]],[37908,796830,96,3,2,4,4,20,[[94621,15,219.91,103.36]]],[38177,802485,72,3,1,3,4,22,[[95297,17,181.99,85.54],[95298,12,254.98,107.09]]],[38253,804082,96,3,2,4,4,20,[[95492,32,207.5,18.26],[95494,17,179.99,-9.0],[95493,17,175.99,-290.39]]],[38432,807845,72,3,1,3,4,21,[[95927,31,63.98,23.67]]],[38615,811692,144,3,0,6,4,22,[[96384,15,224.91,-157.44],[96385,12,290.98,105.63]]],[38633,812070,96,3,2,4,4,19,[[96437,5,110.49,30.94],[96436,26,224.98,-2.92],[96438,17,163.99,44.28],[96439,15,149.94,74.97]]],[38783,815223,96,3,2,4,4,19,[[96832,5,116.99,8.77],[96830,5,114.39,-24.37],[96831,31,74.38,6.55],[96833,26,472.45,198.43]]],[38799,815560,120,3,3,5,4,22,[[96874,12,284.98,25.08],[96875,2,89.99,6.75]]],[38800,815581,144,3,0,6,4,22,[[96877,40,269.75,129.48],[96880,5,124.79,9.98],[96878,26,474.95,52.24],[96876,2,284.95,74.09],[96879,13,299.99,84.0]]],[39401,828214,48,0,0,2,1,22,[[98374,12,263.98,73.92],[98373,26,117.6,49.39],[98376,17,159.99,-111.99],[98375,17,149.99,11.25]]],[39548,831304,96,3,2,4,4,21,[[98723,17,179.99,10.62],[98719,17,175.99,44.0],[98722,26,272.97,17.2],[98720,2,226.76,79.37],[98721,32,198.0,91.08]]],[39742,835382,48,0,0,2,1,19,[[99150,5,126.09,42.62],[99152,31,191.95,88.3],[99151,13,299.99,90.0]]],[39972,840217,48,0,0,2,1,21,[[99728,26,263.97,16.63],[99726,2,176.37,41.09],[99725,18,245.96,-9.35],[99727,32,227.5,61.43]]],[39977,840322,72,3,1,3,4,20,[[99747,17,199.99,50.0],[99749,15,136.45,17.06],[99748,18,218.36,21.84],[99746,32,236.25,-50.32]]],[40059,842046,120,3,0,5,4,22,[[99963,38,44.97,5.08],[99962,2,56.69,20.98],[99961,31,49.8,14.44]]],[40131,843559,48,1,2,2,2,20,[[100132,37,35.98,12.23],[100131,5,120.89,54.4],[100133,12,251.98,63.0],[100134,32,90.0,-12.87],[100130,15,119.95,40.54]]],[40150,843958,144,1,0,6,2,19,[[100188,15,39.98,4.0],[100189,5,129.99,62.4],[100186,2,117.58,-25.51],[100187,32,94.5,-18.9],[100185,31,66.38,11.62]]],[40359,848352,120,1,0,5,2,19,[[100715,26,195.98,-45.66],[100712,26,474.95,77.42],[100714,13,377.98,122.84],[100713,13,371.98,-79.23]]],[40425,849739,144,3,0,6,4,22,[[100889,32,45.5,-10.24],[100887,32,45.0,12.6],[100886,15,149.94,29.99],[100888,2,176.37,45.86]]],[40558,852535,96,1,0,4,2,22,[[101192,2,57.59,-1.44]]],[40566,852703,48,3,1,2,4,19,[[101213,15,81.97,24.59],[101212,2,283.45,21.26]]],[40624,853922,48,0,0,2,1,22,[[101358,5,116.99,3.51],[101357,5,114.39,40.04],[101356,2,299.95,67.49],[101354,31,167.96,-61.64],[101355,38,87.96,18.73]]],[40737,856298,48,0,0,2,1,19,[[101643,12,290.98,32.88],[101640,2,118.78,39.2],[101644,2,260.96,45.67],[101642,2,254.96,66.29],[101641,32,242.5,12.13]]],[40757,856718,72,3,1,3,4,19,[[101699,31,105.57,52.79],[101700,31,102.0,25.5],[101696,26,439.96,114.39],[101698,2,263.96,124.06],[101697,32,187.5,48.75]]],[40763,856844,96,3,2,4,4,19,[[101719,2,57.59,19.58],[101718,12,245.98,78.71],[101720,32,135.0,37.8],[101717,32,132.0,58.08]]],[40778,857159,96,3,2,4,4,21,[[101767,35,158.35,-116.07],[101771,17,169.99,22.1],[101769,17,167.99,65.52],[101768,5,114.39,52.62],[101770,15,74.97,33.74]]],[40784,857286,120,3,0,5,4,19,[[101780,12,269.98,-431.97],[101781,34,72.72,25.45],[101783,31,145.56,14.56],[101782,15,195.92,39.18],[101779,15,43.48,-67.4]]],[40848,858631,96,3,2,4,4,19,[[101947,31,33.59,6.32],[101951,12,251.98,53.17],[101948,17,159.99,46.4],[101950,15,87.96,24.63],[101949,15,86.97,21.74]]],[41000,861826,144,3,0,6,4,19,[[102347,12,239.98,112.79],[102345,26,260.97,130.49],[102346,13,339.98,21.08]]],[41123,864412,96,3,2,4,4,22,[[102666,17,175.99,3.87],[102665,15,81.97,15.49],[102667,26,331.97,132.79]]],[41184,865694,120,3,0,5,4,19,[[102795,5,128.69,46.33],[102794,12,269.98,110.69]]],[41469,871685,120,3,0,5,4,3,[[103506,13,327.98,32.8]]],[41492,872168,72,1,0,3,2,2,[[103569,12,269.98,70.2],[103567,2,116.38,29.1],[103568,34,86.97,-4.09]]],[41503,872399,96,3,2,4,4,3,[[103594,5,118.29,56.78],[103593,12,287.98,80.63],[103595,40,106.6,-4.69],[103592,17,185.99,50.22],[103596,13,379.98,132.99]]],[41608,874607,96,3,2,4,4,17,[[103859,5,120.89,12.09],[103861,12,248.98,112.04],[103858,26,391.96,192.06],[103860,13,299.99,93.0]]],[41704,876625,120,1,0,5,2,17,[[104113,5,106.59,29.85],[104112,5,103.99,30.16],[104115,32,170.0,10.2],[104114,15,124.45,18.67]]],[41708,876709,96,3,2,4,4,17,[[104131,15,237.41,71.22],[104130,15,188.92,21.35],[104128,30,31.99,-6.4],[104127,2,116.38,33.75],[104129,2,226.76,-45.35]]],[41769,877991,12,2,0,1,0,1,[[104263,2,52.79,17.16],[104266,31,33.19,8.96],[104265,17,149.99,54.45],[104262,17,199.99,47.6],[104264,15,42.48,12.32]]],[42014,883141,48,0,0,2,1,2,[[104874,31,72.78,35.66],[104875,32,164.0,73.8],[104876,13,363.98,98.28]]],[42309,889342,120,3,0,5,4,17,[[105638,17,191.99,67.2],[105637,12,251.98,73.08]]],[42372,890666,72,1,0,3,2,1,[[105804,12,299.98,-60.0],[105803,15,236.16,-389.66]]],[42378,890793,48,0,0,2,1,8,[[105818,32,48.0,4.22],[105819,31,175.96,-37.48],[105821,17,189.99,-139.26],[105820,13,339.98,34.0]]],[42416,891591,48,1,2,2,2,2,[[105901,32,84.0,1.01],[105900,32,240.0,81.12]]],[42479,892916,120,3,0,5,4,15,[[106038,32,250.0,-15.75],[106041,5,116.99,-11.7],[106039,31,35.19,3.52],[106040,12,245.98,67.65],[106042,13,351.98,110.17]]],[42600,895459,144,3,0,6,4,0,[[106331,13,327.98,19.68]]],[42666,896847,48,3,1,2,4,17,[[106502,31,77.58,11.64],[106503,31,156.76,68.97],[106504,13,399.98,111.99],[106501,13,395.98,29.7]]],[42675,897036,144,1,0,6,2,17,[[106519,5,97.49,27.3]]],[42683,897204,12,2,2,0,0,1,[[106534,12,299.98,93.89],[106533,31,163.96,18.53],[106532,31,159.96,-139.97]]],[42742,898444,72,1,0,3,2,17,[[106684,19,43.5,-31.89],[106683,5,103.99,-72.79],[106682,13,395.98,-290.25]]],[42798,899621,96,3,2,4,4,0,[[106847,17,159.99,8.0],[106846,26,83.99,21.0],[106843,5,118.29,-40.81],[106845,2,53.99,15.66],[106844,13,331.98,41.5]]],[42816,900000,48,0,0,2,1,2,[[106900,17,185.99,85.56],[106903,26,489.95,49.0],[106901,2,245.96,115.6],[106902,13,377.98,-585.87]]],[42845,900609,144,3,0,6,4,5,[[106987,19,73.04,21.18],[106986,5,113.09,55.41]]],[42932,902438,72,3,1,3,4,0,[[107243,40,110.5,11.05],[107246,2,50.99,24.48],[107244,15,209.92,15.74],[107245,15,40.98,17.62]]],[43003,903930,12,2,0,1,0,15,[[107423,31,33.99,9.18],[107425,2,176.37,82.89],[107426,2,299.95,92.98],[107424,13,391.98,141.11]]],[43092,905801,72,3,1,3,4,4,[[107652,2,149.38,38.84],[107650,32,47.5,9.5],[107651,13,395.98,49.5]]],[43189,907840,120,3,0,5,4,4,[[107885,5,126.09,31.52],[107887,12,272.98,70.98],[107886,2,170.07,-7.99]]],[43192,907903,72,3,1,3,4,15,[[107894,31,38.39,2.38]]],[43207,908219,72,1,0,3,2,2,[[107935,35,102.37,33.27],[107934,13,319.98,24.0]]],[43222,908534,48,0,0,2,1,0,[[107969,13,363.98,167.43],[107968,13,359.98,121.67],[107970,5,120.89,58.03],[107971,32,42.5,11.48]]],[43382,911897,72,1,0,3,2,5,[[108367,26,419.96,131.45]]],[43454,913411,120,3,0,5,4,2,[[108530,26,439.96,109.99]]],[43508,914546,96,3,2,4,4,4,[[108674,17,163.99,45.92],[108673,5,113.09,53.15]]],[43528,914966,96,3,2,4,4,3,[[108715,17,169.99,83.3],[108714,5,122.84,14.37],[108713,5,120.89,42.31],[108716,32,174.0,2.09]]],[43549,915408,120,1,0,5,2,5,[[108761,15,149.94,9.0]]],[43617,916837,72,3,1,3,4,17,[[108934,5,128.69,37.32],[108936,2,251.96,68.03],[108935,13,371.98,93.0]]],[43687,918309,72,3,1,3,4,15,[[109117,2,53.99,18.9]]],[43702,918624,72,1,0,3,2,17,[[109150,26,94.99,3.8],[109151,2,109.18,10.92],[109152,26,371.96,44.64],[109154,32,166.0,44.82],[109153,32,164.0,68.88]]],[43766,919969,48,1,2,2,2,5,[[109301,15,159.94,12.0],[109300,5,123.49,38.65],[109302,12,293.98,-235.18]]],[43865,922050,144,3,0,6,4,17,[[109553,2,260.96,67.85],[109555,32,250.0,105.0],[109554,32,247.5,23.27]]],[43991,924699,12,2,2,0,0,17,[[109881,17,193.99,19.4],[109879,5,118.29,-201.09],[109878,12,248.98,34.36],[109880,31,156.76,25.55],[109877,13,351.98,3.52]]],[44001,924909,48,1,2,2,2,15,[[109906,18,50.99,5.76],[109907,32,100.0,-8.8],[109905,2,203.97,-96.88],[109909,17,197.99,29.7],[109908,13,379.98,132.99]]],[44241,929954,48,3,1,2,4,3,[[110466,26,181.98,47.32],[110464,43,62.67,2.69],[110465,15,249.9,-53.23]]],[44264,930438,120,1,0,5,2,12,[[110517,5,110.49,-193.36],[110519,38,14.39,7.05],[110518,17,173.99,-269.69]]],[44403,933359,96,3,2,4,4,3,[[110845,5,97.49,9.75],[110844,26,224.98,58.49],[110843,2,158.37,55.43]]],[44549,936428,48,0,0,2,1,5,[[111231,2,53.99,25.92],[111230,32,49.0,12.74]]],[44601,937522,48,3,1,2,4,1,[[111354,17,189.99,49.4],[111355,2,179.97,84.59],[111356,15,207.42,101.63],[111357,13,377.98,118.31],[111353,13,371.98,-74.4]]],[44650,938552,144,3,0,6,4,17,[[111491,31,31.99,10.81],[111490,2,218.36,67.69]]],[44688,939350,96,3,2,4,4,5,[[111593,2,226.76,61.23]]],[44692,939434,12,2,2,0,0,4,[[111608,5,124.79,0.0],[111605,5,123.49,33.34],[111607,2,227.96,65.65],[111606,17,149.99,46.95],[111609,13,399.98,100.0]]],[44701,939624,48,3,1,2,4,5,[[111628,26,99.99,8.8],[111629,5,128.69,23.16]]],[44964,945152,48,0,0,2,1,7,[[112297,19,21.78,5.66],[112296,2,116.38,-5.82],[112298,15,141.69,51.43]]],[45120,948431,48,0,0,2,1,1,[[112684,15,187.43,52.48]]],[45128,948599,96,3,2,4,4,18,[[112710,5,107.89,8.09],[112709,5,106.59,38.69],[112713,12,260.98,91.34],[112712,2,179.97,-314.95],[112711,32,247.5,-67.07]]],[45215,950428,144,3,0,6,4,5,[[112964,17,159.99,75.2],[112961,12,269.98,20.25],[112960,2,152.97,13.46],[112963,32,225.0,16.88],[112962,15,224.91,50.6]]],[45227,950680,72,3,1,3,4,17,[[112994,2,89.99,-35.99]]],[45250,951164,144,1,0,6,2,17,[[113061,2,163.77,28.66],[113060,34,71.97,15.33],[113059,40,62.4,21.84],[113058,13,391.98,142.29]]],[45420,954737,144,3,3,6,4,5,[[113493,2,156.57,13.78],[113491,32,132.0,14.92],[113492,37,38.38,-3.84],[113494,5,97.49,7.31]]],[45510,956629,144,1,0,6,2,4,[[113733,5,123.49,12.35],[113732,5,122.84,13.88]]],[45542,957302,72,3,1,3,4,17,[[113812,15,224.91,110.21],[113811,32,42.5,20.4],[113810,12,251.98,-28.47],[113809,13,399.98,-65.2]]],[45548,957428,48,0,0,2,1,4,[[113823,17,191.99,67.2],[113825,15,130.45,-26.09],[113824,5,110.49,-20.22],[113822,32,93.0,25.11]]],[45559,957659,120,3,0,5,4,4,[[113854,43,74.35,23.27],[113855,15,82.97,-17.67],[113853,13,327.98,-229.59]]],[45755,961779,144,3,0,6,4,4,[[114365,5,120.89,42.31],[114366,12,293.98,99.37],[114364,17,185.99,89.28],[114368,32,85.0,39.1],[114367,15,97.96,0.0]]],[45772,962137,72,1,0,3,2,15,[[114415,2,196.77,51.16],[114416,2,290.95,98.34],[114414,5,109.19,16.38]]],[45801,962746,48,3,1,2,4,17,[[114489,19,66.0,2.51],[114486,5,124.79,34.94],[114485,2,143.98,11.52],[114487,31,116.37,45.38],[114488,15,131.95,43.54]]],[45826,963272,48,1,2,2,2,4,[[114542,39,155.16,48.57],[114541,15,47.23,12.75],[114540,15,134.95,40.48],[114544,12,287.98,28.8],[114543,12,284.98,21.37]]],[45908,964996,96,1,0,4,2,5,[[114745,38,14.93,-11.95]]],[45918,965206,12,2,2,0,0,17,[[114761,31,35.19,4.4]]],[45939,965647,12,2,0,1,0,12,[[114813,26,90.99,-69.79],[114811,5,128.69,-227.4],[114810,12,290.98,61.11],[114812,32,136.5,20.48],[114814,15,149.94,-29.99]]],[46073,968464,96,3,2,4,4,17,[[115172,35,95.98,25.91],[115173,12,260.98,-182.69]]],[46161,970314,48,3,1,2,4,17,[[115389,5,128.69,48.9]]],[46235,971869,144,3,0,6,4,17,[[115573,12,287.98,32.54]]],[46280,972815,144,3,0,6,4,1,[[115676,17,173.99,1.74],[115677,15,44.98,13.49],[115675,15,249.9,67.47]]],[46347,974224,72,3,1,3,4,12,[[115873,17,175.99,61.6],[115874,2,178.17,89.09]]],[46537,978218,72,1,0,3,2,2,[[116345,5,123.49,-82.37],[116344,17,199.99,20.0]]],[46657,980740,72,3,1,3,4,0,[[116645,15,47.48,22.32],[116646,26,319.97,99.19]]],[46671,981034,48,3,1,2,4,8,[[116679,26,95.99,46.08],[116680,2,287.95,-64.79]]],[46713,981917,96,3,2,4,4,4,[[116807,5,123.49,46.31]]],[46799,983725,12,2,2,0,0,4,[[117007,12,260.98,83.51],[117006,2,118.78,0.0],[117008,32,127.5,-38.25],[117005,26,499.95,84.99]]],[47082,989674,72,3,1,3,4,1,[[117670,32,47.5,1.19],[117669,2,149.38,-224.06],[117671,32,120.0,15.0],[117672,13,387.98,140.84]]],[47159,991292,120,3,0,5,4,15,[[117863,17,175.99,57.2],[117862,17,173.99,76.56],[117861,31,181.95,52.77]]],[47318,994635,48,0,0,2,1,17,[[118294,17,193.99,17.07],[118295,15,86.97,9.83],[118292,13,395.98,102.95],[118293,32,145.5,27.65],[118291,2,223.16,71.41]]],[47390,996148,144,3,0,6,4,17,[[118482,32,166.0,-110.72],[118483,26,479.95,-162.22],[118481,32,205.0,74.42]]],[47539,999280,48,0,0,2,1,17,[[118841,5,128.69,48.26],[118842,31,39.59,13.86]]],[47612,1000815,72,3,1,3,4,3,[[119043,2,54.59,19.11],[119042,31,139.17,45.23]]],[47627,1001130,48,0,0,2,1,4,[[119085,5,127.39,19.49],[119086,12,263.98,26.4],[119082,35,159.33,-111.53],[119084,2,299.95,3.6],[119083,32,187.5,-21.19]]],[47728,1003253,48,0,0,2,1,2,[[119348,12,251.98,-32.51],[119351,2,170.97,17.1],[119349,2,239.96,98.38],[119350,15,83.97,21.83],[119347,15,82.97,35.68]]],[47866,1006154,48,3,1,2,4,1,[[119684,2,50.99,-2.19],[119687,5,106.59,25.37],[119683,12,287.98,103.67],[119686,15,130.45,35.87],[119685,13,331.98,37.51]]],[47922,1007331,72,1,3,3,2,0,[[119845,13,395.98,123.94]]],[48003,1009034,96,3,2,4,4,4,[[120046,26,94.49,19.84],[120045,5,118.29,20.7],[120047,13,299.99,90.0]]],[48039,1009791,120,3,0,5,4,6,[[120123,38,19.99,7.5],[120122,15,41.48,4.69],[120120,15,40.98,4.63],[120121,13,359.98,-263.87]]],[48078,1010610,96,1,0,4,2,5,[[120224,26,175.98,51.03]]],[48109,1011262,120,3,0,5,4,4,[[120305,12,251.98,50.4],[120308,15,47.23,2.93],[120307,15,46.48,-69.72],[120306,15,82.97,40.65]]],[48216,1013511,48,3,1,2,4,2,[[120584,5,118.29,11.83],[120587,23,79.18,-52.81],[120585,2,235.16,77.6],[120586,31,153.56,73.71]]],[48281,1014878,48,0,0,2,1,18,[[120751,15,195.92,94.04],[120754,13,319.98,20.16],[120752,5,106.59,50.1],[120753,31,33.59,3.36]]],[48324,1015781,120,1,0,5,2,17,[[120863,5,110.49,53.04],[120862,30,75.6,24.19],[120861,15,47.98,18.23],[120864,13,363.98,178.35]]],[48329,1015887,48,0,0,2,1,5,[[120880,26,83.99,9.49],[120877,12,283.48,5.67],[120878,15,48.48,-84.84],[120879,13,377.98,143.63]]],[48350,1016328,12,2,0,1,0,7,[[120932,26,84.99,15.98],[120933,12,245.98,-30.75],[120931,12,239.98,15.12],[120930,34,112.46,12.71]]],[48353,1016391,96,3,2,4,4,4,[[120942,34,23.74,5.94]]],[48425,1017905,144,1,0,6,2,2,[[121104,2,201.57,2.02],[121103,26,449.96,121.49],[121105,13,335.98,100.79]]],[48516,1019817,12,2,2,0,0,1,[[121329,2,116.38,55.86],[121331,32,148.5,41.58],[121330,32,147.0,70.56],[121328,15,185.93,46.48]]],[48581,1021184,48,0,0,2,1,5,[[121487,2,293.95,88.19]]],[48749,1024715,120,3,0,5,4,17,[[121919,17,181.99,47.32],[121920,26,30.0,13.5],[121921,12,296.98,-70.68]]],[48761,1024967,48,3,1,2,4,3,[[121951,5,116.99,54.99],[121952,32,48.5,8.73]]],[48765,1025052,48,0,0,2,1,17,[[121963,32,49.5,-13.61],[121962,31,113.37,-1.59]]],[48776,1025283,48,1,2,2,2,0,[[121991,5,123.49,18.52],[121990,12,248.98,87.14],[121989,2,152.97,17.29],[121992,13,335.98,107.51]]],[48856,1026964,48,3,1,2,4,4,[[122166,17,199.99,70.0],[122167,26,83.99,-15.79],[122165,2,172.77,21.6]]],[49013,1030265,96,3,2,4,4,0,[[122534,12,239.98,115.19],[122535,2,284.95,142.48]]],[49260,1035457,144,3,0,6,4,17,[[123154,13,339.98,42.5]]],[49295,1036193,144,3,3,6,4,1,[[123232,5,106.59,36.03]]],[49419,1038799,48,0,0,2,1,17,[[123530,31,79.98,-1.04]]],[49505,1040607,144,1,0,6,2,12,[[123729,15,99.96,25.99]]],[49604,1042688,120,3,0,5,4,3,[[123984,26,87.99,3.52],[123982,32,87.0,-14.53],[123983,2,170.97,82.07],[123985,32,150.0,-27.45]]],[49639,1043424,12,2,0,1,0,17,[[124077,5,124.79,-83.24],[124075,2,98.38,33.45],[124074,2,176.37,81.13],[124078,15,191.92,14.39],[124076,13,331.98,-453.82]]],[49678,1044243,48,0,0,2,1,17,[[124182,5,116.99,43.87],[124184,32,123.0,35.67],[124181,32,240.0,112.8],[124183,13,391.98,-23.13],[124180,13,387.98,121.44]]],[49762,1046009,72,3,1,3,4,5,[[124387,2,152.97,-229.46],[124390,32,174.0,83.52],[124388,2,278.95,72.53],[124391,15,244.9,68.57],[124389,13,363.98,181.99]]],[49824,1047312,120,1,0,5,2,4,[[124557,2,53.99,-80.99],[124559,26,224.98,76.04],[124558,26,299.97,30.0],[124560,13,371.98,27.9]]],[49916,1049246,48,3,1,2,4,12,[[124787,5,118.29,24.84]]],[49926,1049457,48,0,0,2,1,18,[[124816,15,87.96,32.99],[124817,5,126.09,11.1],[124818,30,195.95,94.06]]],[50009,1051201,120,1,0,5,2,18,[[125035,17,149.99,45.0],[125034,13,335.98,94.08]]],[50055,1052168,144,1,0,6,2,4,[[125137,35,92.13,-152.02],[125136,13,335.98,42.0]]],[50198,1055174,48,0,0,2,1,15,[[125471,39,41.48,2.07],[125470,2,57.59,27.64],[125469,26,399.96,107.99],[125473,2,299.95,137.98],[125472,31,159.96,76.78]]],[50244,1056141,12,2,2,0,0,4,[[125587,15,134.95,-103.5]]],[50250,1056267,144,3,0,6,4,2,[[125600,31,165.96,-110.69],[125598,15,46.48,13.39],[125597,15,136.45,49.12],[125599,5,97.49,36.56]]],[50296,1057234,48,3,1,2,4,17,[[125685,26,193.98,32.98]]],[50314,1057613,120,1,0,5,2,5,[[125727,13,347.98,23.31],[125728,2,104.38,42.8],[125729,35,88.38,40.66]]],[50351,1058390,48,3,1,2,4,0,[[125818,26,99.99,28.0],[125817,2,50.39,-80.63],[125816,12,272.98,-266.16],[125819,15,98.96,34.64]]],[50382,1059042,72,3,1,3,4,15,[[125898,26,391.96,117.59],[125899,12,299.98,131.99]]],[50434,1060135,120,3,0,5,4,17,[[126018,5,122.84,58.96],[126020,12,278.98,90.67],[126019,2,116.38,13.15],[126021,38,60.45,-7.8]]],[50575,1063099,144,3,0,6,4,4,[[126387,5,122.84,41.52]]],[50663,1064949,96,3,2,4,4,0,[[126596,5,103.99,7.8],[126598,32,93.0,44.64],[126599,40,48.75,16.09],[126597,15,47.98,3.6],[126600,13,391.98,113.67]]],[50883,1069573,96,3,2,4,4,17,[[127177,2,49.19,14.27],[127178,12,284.98,131.09]]],[50910,1070141,144,3,0,6,4,17,[[127236,32,41.5,0.46],[127233,2,278.95,90.66],[127234,31,173.96,-37.75],[127235,13,339.98,123.41]]],[50952,1071024,72,1,0,3,2,17,[[127341,2,116.38,53.54]]],[51306,1078465,48,0,0,2,1,11,[[128223,5,128.69,40.28]]],[51307,1078486,72,1,0,3,2,10,[[128226,15,232.41,99.94],[128224,15,181.93,87.33],[128228,12,254.98,76.49],[128225,31,100.77,4.03],[128227,2,263.96,113.5]]],[51445,1081387,48,0,0,2,1,11,[[128577,34,62.23,21.78],[128578,13,319.98,6.4]]],[51707,1086894,48,0,0,2,1,11,[[129198,15,193.92,-24.24],[129197,15,39.98,14.51]]],[51783,1088492,96,3,2,4,4,11,[[129377,12,272.98,-63.6],[129378,17,179.99,73.8],[129376,13,399.98,119.99]]],[51808,1089017,96,3,2,4,4,10,[[129438,26,95.99,9.6],[129442,12,290.98,136.76],[129441,2,239.96,112.78],[129440,15,236.16,76.75],[129439,13,331.98,116.19]]],[51869,1090300,48,0,0,2,1,10,[[129604,2,263.96,129.34]]],[52005,1093159,144,3,0,6,4,9,[[129948,15,207.42,76.74]]],[52044,1093978,120,3,0,5,4,10,[[130036,31,117.57,-3.41]]],[52090,1094945,144,1,0,6,2,10,[[130144,13,299.99,146.99]]],[52094,1095029,120,3,0,5,4,10,[[130156,15,149.94,71.97],[130154,2,239.96,69.59],[130155,31,195.95,94.06]]],[52099,1095135,120,3,0,5,4,11,[[130168,5,103.99,-31.2]]],[52101,1095177,12,2,0,1,0,10,[[130169,13,331.98,31.21]]],[52235,1097993,144,1,0,6,2,10,[[130502,17,179.99,46.8]]],[52273,1098792,96,1,0,4,2,9,[[130609,2,113.98,5.7],[130610,2,163.77,76.97],[130608,17,173.99,78.3],[130611,31,163.96,12.3],[130607,13,383.98,191.99]]],[52289,1099128,48,0,0,2,1,10,[[130654,32,148.5,27.92],[130651,32,232.5,23.25],[130655,15,122.95,44.63],[130653,15,193.92,54.3],[130652,15,191.92,23.03]]],[52328,1099948,96,3,2,4,4,11,[[130761,32,245.0,85.75],[130765,26,94.49,11.81],[130764,2,50.99,4.49],[130762,2,191.97,67.19],[130763,13,387.98,24.44]]],[52358,1100579,96,3,2,4,4,9,[[130848,2,147.58,-24.05],[130847,15,127.45,16.57]]],[52467,1102870,72,3,1,3,4,10,[[131139,13,319.98,147.19]]],[52468,1102891,96,1,0,4,2,10,[[131140,32,220.0,24.86]]],[52563,1104888,48,0,0,2,1,9,[[131387,13,383.98,-281.46]]],[52729,1108378,120,3,0,5,4,11,[[131826,32,37.5,-56.25],[131825,26,374.96,-637.44],[131824,15,244.9,-612.26]]],[52761,1109050,48,0,0,2,1,10,[[131904,12,254.98,15.3],[131906,31,69.58,18.09],[131905,26,254.97,60.68]]],[52818,1110248,96,3,2,4,4,9,[[132042,17,197.99,81.18],[132039,2,113.98,54.71],[132040,2,151.17,71.05],[132041,32,168.0,77.28]]],[52890,1111762,144,3,0,6,4,10,[[132232,2,58.79,-10.35],[132233,12,284.98,-484.47],[132230,31,165.96,79.66],[132231,15,89.96,25.19]]],[52907,1112119,72,3,1,3,4,10,[[132270,5,120.89,36.27],[132269,39,16.58,5.61],[132268,2,223.16,-178.53],[132271,15,90.96,-75.77]]],[53104,1116260,120,3,0,5,4,10,[[132714,2,55.79,1.12]]],[53233,1118972,96,3,2,4,4,11,[[133016,32,190.0,40.47],[133014,17,188.99,11.72],[133017,2,50.39,23.68],[133015,12,254.98,79.81],[133018,13,335.98,161.27]]],[53235,1119014,144,3,3,6,4,10,[[133023,5,116.99,40.95],[133025,2,50.99,-10.2],[133026,31,39.99,18.0],[133024,12,260.98,125.27]]],[53427,1123050,72,3,1,3,4,10,[[133498,5,103.99,19.55],[133497,12,254.98,92.56],[133495,32,194.0,-155.2],[133496,31,195.95,63.68],[133499,32,232.5,-58.13]]],[53454,1123618,120,3,0,5,4,11,[[133569,12,272.98,120.11],[133571,26,185.98,61.37],[133570,32,196.0,19.6]]],[53474,1124038,120,3,3,5,4,11,[[133620,32,245.0,85.75],[133623,38,83.96,29.39],[133621,5,116.99,10.3],[133619,32,41.5,15.06],[133622,31,70.38,-51.59]]],[53476,1124080,48,3,1,2,4,11,[[133627,17,163.99,0.0],[133628,15,119.95,38.98],[133630,13,391.98,188.15],[133629,34,65.22,30.66]]],[53648,1127696,96,3,2,4,4,9,[[134100,26,149.99,-104.99]]],[53673,1128221,48,0,0,2,1,10,[[134172,12,283.48,-467.74],[134174,26,260.97,94.73],[134173,2,251.96,-415.73],[134175,17,185.99,13.95]]],[53763,1130113,96,3,2,4,4,10,[[134405,32,160.0,27.2],[134407,32,41.5,12.04],[134406,2,89.99,43.19]]],[53825,1131416,144,1,0,6,2,10,[[134566,26,299.97,-67.49],[134564,32,168.0,54.6],[134565,15,130.45,47.35]]],[53888,1132740,48,0,0,2,1,10,[[134740,5,123.49,33.34]]],[53931,1133644,48,3,1,2,4,9,[[134844,5,122.84,60.19],[134843,2,278.95,97.63]]],[54349,1142431,120,3,0,5,4,10,[[135914,17,193.99,52.38]]],[54391,1143314,48,0,0,2,1,11,[[136015,31,113.37,6.8]]],[54513,1145878,96,1,0,4,2,10,[[136340,26,254.97,122.39],[136339,2,152.97,52.01]]],[54672,1149221,72,3,1,3,4,9,[[136727,15,197.92,95.0],[136725,15,136.45,44.34],[136723,5,103.99,45.76],[136724,32,150.0,-15.0],[136726,32,225.0,-12.83]]],[54749,1150839,120,3,0,5,4,9,[[136925,12,293.98,106.71],[136923,26,179.98,60.83],[136924,2,230.36,62.2],[136926,2,299.95,95.98]]],[54814,1152206,48,0,0,2,1,9,[[137102,5,127.39,-31.85],[137104,32,174.0,45.24],[137103,32,170.0,42.5],[137105,32,205.0,98.4],[137106,15,47.98,13.43]]],[54868,1153341,96,1,0,4,2,11,[[137225,5,110.49,32.04],[137223,12,260.98,18.27],[137224,26,149.99,21.0],[137221,31,59.99,28.19],[137222,2,176.37,84.66]]],[54870,1153383,48,0,0,2,1,11,[[137231,26,84.99,26.6]]],[55118,1158596,96,3,2,4,4,10,[[137830,5,127.39,-23.69],[137831,13,383.98,-614.37]]],[55175,1159794,144,3,0,6,4,10,[[137983,31,140.76,5.63]]],[55233,1161013,96,3,2,4,4,10,[[138138,17,185.99,2.23],[138137,13,379.98,186.19]]],[55534,1167341,120,3,3,5,4,11,[[138895,12,293.98,110.24]]],[55646,1169695,48,1,2,2,2,11,[[139180,32,200.0,-40.0],[139179,32,198.0,-346.5],[139177,15,193.92,65.55],[139178,13,377.98,-61.61]]],[55679,1170389,120,1,0,5,2,11,[[139264,39,153.56,44.53],[139265,15,149.94,68.97],[139267,32,93.0,21.39],[139266,2,161.97,74.51]]],[55724,1171334,120,1,0,5,2,10,[[139367,2,278.95,5.58],[139366,2,272.95,34.12]]],[55757,1172028,72,3,1,3,4,9,[[139440,12,272.98,40.95]]],[55803,1172995,96,1,0,4,2,10,[[139552,26,484.95,176.04]]],[55883,1174677,48,0,0,2,1,10,[[139730,32,189.0,61.43]]],[56064,1178481,120,1,0,5,2,10,[[140188,5,110.49,-18.01],[140189,13,319.98,-36.16]]],[56088,1178986,96,3,2,4,4,11,[[140256,5,127.39,-101.91],[140255,26,191.98,62.39]]],[56101,1179259,48,3,1,2,4,10,[[140298,5,106.59,36.03],[140299,15,37.49,16.49]]],[56122,1179701,72,3,1,3,4,11,[[140357,5,124.79,32.45],[140354,2,151.17,-400.61],[140355,26,351.96,70.39],[140356,32,164.0,20.5],[140358,13,319.98,102.39]]],[56137,1180016,72,1,0,3,2,10,[[140399,17,181.99,47.32],[140400,15,95.96,31.67]]],[56239,1182160,120,3,0,5,4,11,[[140664,5,128.69,-107.2],[140665,26,195.98,-274.37]]],[56326,1183989,48,3,1,2,4,10,[[140885,2,215.96,-53.99],[140886,17,167.99,-37.8],[140884,15,48.48,16.39]]],[56383,1185187,96,3,2,4,4,10,[[141019,32,141.75,62.37],[141018,31,119.97,57.59],[141017,17,159.99,-111.99]]],[56428,1186133,12,2,0,1,0,10,[[141143,2,152.97,45.89]]],[56445,1186490,144,3,0,6,4,10,[[141186,26,79.99,21.6],[141188,2,52.79,17.16],[141189,31,78.38,21.95],[141187,2,179.97,56.33]]],[56452,1186637,48,0,0,2,1,11,[[141205,2,107.98,11.88],[141206,26,399.96,65.19],[141204,34,94.96,34.47],[141207,2,254.96,19.12]]],[56482,1187268,72,3,1,3,4,9,[[141295,15,207.42,-528.91],[141294,2,201.57,92.72],[141293,26,414.96,-165.98]]],[56486,1187352,12,2,0,1,0,10,[[141305,2,55.79,8.37],[141306,5,118.29,13.01],[141307,2,172.77,36.45]]],[56550,1188698,12,2,2,0,0,10,[[141448,2,58.79,-12.52],[141450,12,239.98,107.99],[141449,32,180.0,86.4]]],[56564,1188992,120,3,0,5,4,10,[[141494,12,248.98,122.0],[141495,17,159.99,-32.0]]],[56680,1191430,144,1,0,6,2,10,[[141756,5,113.09,14.14],[141757,30,111.57,39.05],[141755,35,151.15,11.34],[141758,13,339.98,-80.92]]],[56711,1192082,48,3,1,2,4,9,[[141837,13,383.98,-671.97],[141838,2,196.77,-46.83],[141836,32,198.0,-445.5]]],[56787,1193679,72,3,1,3,4,11,[[142019,2,89.99,31.49]]],[56898,1196013,96,3,2,4,4,11,[[142318,27,80.61,40.31],[142319,31,89.98,-19.53],[142320,31,193.95,71.76]]],[56917,1196412,72,3,1,3,4,10,[[142358,5,110.49,-182.31],[142360,12,283.48,99.22],[142359,15,43.48,15.22],[142361,18,111.97,32.47],[142357,13,379.98,76.0]]],[57015,1198472,144,3,0,6,4,10,[[142605,17,167.99,10.58],[142607,15,199.92,57.58],[142608,13,351.98,127.77],[142606,13,347.98,30.62]]],[57018,1198535,96,1,0,4,2,9,[[142614,13,363.98,-545.97],[142616,2,59.99,-47.99],[142617,5,114.39,-25.74],[142613,5,113.09,-79.16],[142615,32,90.0,5.67]]],[57272,1203874,72,1,0,3,2,10,[[143260,14,50.38,7.56],[143259,32,142.5,68.4]]],[57337,1205241,72,3,1,3,4,11,[[143415,17,165.99,-33.2],[143416,12,269.98,121.49],[143418,26,165.98,33.2],[143417,32,217.5,73.52]]],[57397,1206502,48,0,0,2,1,9,[[143568,5,97.49,9.75],[143570,31,28.5,7.98],[143569,12,248.98,122.0],[143567,2,149.38,73.19],[143566,17,149.99,37.5]]],[57403,1206628,96,3,2,4,4,10,[[143588,26,419.96,125.99],[143589,15,44.98,18.89],[143586,15,199.92,-146.54],[143587,25,219.88,-19.35]]],[57434,1207280,120,3,0,5,4,10,[[143671,20,19.99,9.0],[143672,5,129.99,26.0]]],[57441,1207427,48,1,2,2,2,10,[[143696,17,193.99,93.12],[143697,15,149.94,18.29],[143694,26,98.99,32.17],[143698,26,454.95,104.64],[143695,13,383.98,134.39]]],[57528,1209256,96,1,0,4,2,11,[[143918,5,114.39,11.44],[143919,12,260.98,65.25]]],[57544,1209592,120,3,0,5,4,11,[[143962,12,287.98,90.14],[143961,2,113.38,29.48],[143963,2,172.77,58.4]]],[57705,1212976,48,0,0,2,1,10,[[144354,2,59.39,14.25]]],[57789,1214742,120,1,0,5,2,11,[[144584,15,165.93,56.42],[144585,13,359.98,58.68]]],[57821,1215415,48,3,1,2,4,10,[[144673,12,290.98,-50.92],[144672,12,287.98,129.59],[144670,32,83.0,28.05],[144674,17,173.99,41.76],[144671,17,169.99,81.6]]],[57864,1216319,120,3,0,5,4,10,[[144775,17,195.99,-529.17],[144776,21,112.49,54.0],[144778,12,284.98,139.64],[144777,12,283.48,79.37],[144779,2,134.98,28.35]]],[58034,1219892,120,3,0,5,4,10,[[145203,26,499.95,149.99],[145205,17,191.99,14.4],[145204,17,189.99,66.5]]],[58129,1221889,48,0,0,2,1,9,[[145458,5,128.69,28.96],[145460,43,224.99,45.0],[145461,26,299.97,146.99],[145459,13,319.98,-69.44]]],[58144,1222204,120,3,0,5,4,11,[[145497,5,109.19,25.99],[145496,31,145.56,40.76]]],[58151,1222352,48,3,1,2,4,9,[[145505,17,179.99,60.84],[145506,31,69.58,-16.21],[145507,15,136.45,40.93]]],[58171,1222772,48,1,2,2,2,10,[[145557,24,414.96,186.73],[145558,13,363.98,171.07]]],[58225,1223907,144,3,0,6,4,10,[[145683,17,165.99,16.6],[145684,5,120.89,-13.66],[145682,31,39.99,14.52]]],[58290,1225273,144,3,0,6,4,10,[[145861,2,50.39,22.17],[145859,5,103.99,47.84],[145860,2,170.07,21.26]]],[58340,1226325,144,3,0,6,4,10,[[146003,17,163.99,73.8]]],[58414,1227880,48,0,3,2,1,9,[[146211,5,97.49,13.65],[146213,12,254.98,45.9],[146214,26,278.97,78.11],[146212,13,377.98,42.71]]],[58461,1228868,48,3,1,2,4,10,[[146326,17,188.99,85.05],[146324,2,50.99,24.48],[146325,26,283.47,-56.69],[146327,32,145.5,49.18],[146323,31,149.96,52.49]]],[58552,1230781,72,3,1,3,4,11,[[146546,5,127.39,-81.53],[146548,31,134.37,64.5],[146547,32,225.0,-241.88]]],[58671,1233282,48,3,1,2,4,9,[[146848,15,142.44,-24.93]]],[58756,1235069,48,3,1,2,4,11,[[147078,31,109.17,-76.42]]],[58815,1236309,144,3,0,6,4,9,[[147217,26,83.99,32.76],[147216,2,167.37,78.66],[147215,13,335.98,154.55]]],[58873,1237529,96,3,2,4,4,10,[[147373,5,122.84,44.59],[147370,5,120.89,9.07],[147372,14,139.49,3.49],[147374,31,158.36,57.48],[147371,13,335.98,167.99]]],[58915,1238411,48,0,0,2,1,10,[[147480,39,310.36,114.83],[147479,15,82.97,24.89],[147481,2,44.99,7.2]]],[59082,1241922,72,3,1,3,4,11,[[147874,44,379.96,136.79],[147875,17,173.99,45.24],[147876,13,371.98,178.55],[147873,13,363.98,105.55]]],[59085,1241985,144,3,0,6,4,10,[[147884,17,179.99,86.4],[147881,15,97.96,7.35],[147883,26,149.99,11.25],[147882,13,377.98,137.21]]],[59202,1244444,72,3,1,3,4,10,[[148178,31,165.96,78.0],[148175,2,118.78,33.26],[148177,2,151.17,52.91],[148176,13,347.98,121.79],[148174,13,339.98,-254.99]]],[59302,1246546,72,3,1,3,4,10,[[148450,17,167.99,65.52],[148448,17,165.99,79.68],[148452,5,128.69,60.48],[148451,12,251.98,83.15],[148449,12,248.98,31.12]]],[59391,1248417,48,3,1,2,4,10,[[148684,40,89.64,-69.47],[148685,32,142.5,16.1],[148687,2,208.77,98.12],[148686,2,263.96,126.7]]],[59492,1250540,72,1,0,3,2,9,[[148904,15,191.92,86.37]]],[59628,1253399,48,0,0,2,1,10,[[149234,12,263.98,113.51],[149236,26,189.98,23.75],[149235,15,98.96,33.45]]],[59744,1255838,48,0,0,2,1,9,[[149500,5,120.89,42.31],[149502,2,117.58,-26.46],[149501,32,97.0,-6.11]]],[59775,1256489,144,3,0,6,4,10,[[149597,32,80.0,20.0],[149598,17,179.99,-57.06],[149595,26,95.99,-1.25],[149596,12,245.98,115.61]]],[59908,1259285,96,3,2,4,4,10,[[149947,32,47.25,22.68],[149946,12,269.98,54.0],[149945,32,192.0,69.7]]],[60353,1268639,96,3,2,4,4,10,[[151037,17,167.99,1.85],[151038,5,109.19,36.03],[151039,2,235.16,85.36]]],[60561,1273011,48,1,2,2,2,10,[[151584,17,149.99,9.45],[151583,5,127.39,-23.95],[151585,2,56.69,-2.49],[151582,31,76.78,26.87],[151581,32,160.0,-432.0]]],[60647,1274819,72,3,1,3,4,9,[[151805,17,195.99,19.6],[151806,5,103.99,37.75],[151802,2,161.97,56.69],[151803,32,174.0,-304.5],[151804,32,245.0,88.94]]],[60857,1279234,48,0,0,2,1,10,[[152281,12,248.98,114.53],[152282,24,449.96,116.99]]],[60980,1281819,48,0,0,2,1,10,[[152553,40,192.0,44.16],[152555,17,188.99,43.47],[152556,5,103.99,7.8],[152554,2,134.98,-60.74],[152552,32,141.75,66.62]]],[61025,1282765,48,0,0,2,1,10,[[152666,17,167.99,50.4],[152665,17,165.99,19.92],[152668,15,84.97,10.62],[152667,15,83.97,-46.18]]],[61319,1288945,120,3,0,5,4,11,[[153408,2,50.99,4.49],[153406,5,97.49,7.99],[153405,12,283.48,138.91],[153407,2,89.99,10.17],[153404,31,117.57,14.7]]],[61358,1289765,96,1,0,4,2,11,[[153499,40,316.8,-242.99],[153498,17,193.99,-155.19],[153496,5,122.84,-16.95],[153497,26,399.96,45.2]]],[61443,1291552,96,3,2,4,4,11,[[153666,2,269.96,-188.97],[153668,26,83.99,27.3],[153667,15,134.95,42.24]]],[61451,1291720,48,3,1,2,4,11,[[153683,32,150.0,39.0]]],[61519,1293149,120,1,0,5,2,11,[[153842,5,114.39,51.48],[153843,32,37.5,18.38],[153841,31,167.96,-8.4]]],[61533,1293444,96,3,3,4,4,11,[[153880,17,175.99,13.2],[153879,2,52.19,10.44],[153878,31,173.99,58.81]]],[61545,1293696,144,3,0,6,4,11,[[153896,2,245.96,68.87],[153899,32,232.5,34.88],[153898,12,254.98,95.62],[153897,12,251.98,-201.59],[153895,13,383.98,111.35]]],[61689,1296723,12,2,0,1,0,8,[[154233,17,175.99,-33.09],[154232,5,106.59,49.03],[154231,31,29.99,4.5],[154234,31,77.58,20.17]]],[61887,1300885,72,1,0,3,2,6,[[154696,17,193.99,3.88],[154694,13,339.98,91.8],[154695,26,272.97,88.72],[154693,31,111.57,12.27]]],[61955,1302314,144,3,0,6,4,8,[[154898,17,159.99,76.8],[154895,17,149.99,-60.0],[154894,17,199.99,96.0],[154897,26,84.99,39.95],[154896,12,254.98,95.62]]],[62062,1304563,72,3,1,3,4,7,[[155178,42,117.44,11.74],[155179,15,131.95,19.79],[155177,31,139.17,65.41],[155180,32,166.0,0.0]]],[62173,1306897,96,3,2,4,4,8,[[155449,32,112.5,36.56],[155450,31,143.96,50.39],[155453,15,148.44,66.8],[155452,15,146.94,-33.06],[155451,13,379.98,132.99]]],[62481,1313371,48,3,1,2,4,8,[[156161,26,163.98,67.23]]],[62547,1314758,72,3,1,3,4,6,[[156322,15,169.93,-297.38],[156321,26,391.96,29.4],[156323,2,284.95,99.73]]],[62566,1315158,48,3,3,2,4,8,[[156380,15,122.95,38.48],[156381,32,94.5,34.3],[156382,32,186.0,89.28]]],[62842,1320960,72,1,3,3,2,6,[[157131,2,179.97,18.0]]],[62913,1322452,96,1,0,4,2,7,[[157312,5,110.49,32.04],[157311,42,109.19,28.39],[157313,13,347.98,104.39]]],[62970,1323650,144,3,0,6,4,8,[[157469,17,175.99,-123.19],[157472,2,105.58,-84.47],[157470,32,187.5,60.94],[157473,13,339.98,-453.2],[157471,13,335.98,121.96]]],[63015,1324596,12,2,0,1,0,8,[[157562,15,187.43,86.22],[157563,32,112.5,33.75]]],[63023,1324764,96,1,0,4,2,6,[[157585,17,149.99,42.0],[157584,12,251.98,-655.16]]],[63042,1325164,72,1,0,3,2,6,[[157627,17,169.99,64.6],[157624,12,278.98,104.62],[157626,15,204.92,74.39],[157625,13,319.98,124.79]]],[63094,1326257,120,1,0,5,2,8,[[157744,5,107.89,37.76]]],[63146,1327350,48,3,1,2,4,7,[[157852,40,262.4,16.27],[157851,15,195.92,97.96]]],[63183,1328128,96,3,2,4,4,8,[[157958,2,57.59,-89.27],[157961,17,165.99,49.8],[157959,17,163.99,-286.99],[157960,15,125.95,45.72]]],[63367,1331995,48,0,0,2,1,8,[[158428,5,123.49,-203.76],[158427,5,122.84,9.21],[158425,32,205.0,-150.27],[158426,15,204.92,-157.17],[158429,13,299.99,56.7]]],[63480,1334371,144,3,0,6,4,6,[[158680,17,189.99,57.0],[158678,12,254.98,82.87],[158681,26,159.98,16.0],[158679,2,260.96,73.07],[158677,13,339.98,88.4]]],[63482,1334413,12,2,0,1,0,7,[[158683,32,42.0,14.2],[158685,2,170.97,17.1],[158684,26,479.95,10.56]]],[64026,1345848,48,3,1,2,4,8,[[160077,17,193.99,87.3],[160075,5,97.49,-2.83],[160076,26,169.98,44.2],[160074,31,189.95,14.25]]],[64204,1349590,120,1,0,5,2,8,[[160521,26,449.96,130.49]]],[64379,1353268,120,3,0,5,4,6,[[160946,13,299.99,-45.0]]],[64414,1354004,120,3,0,5,4,8,[[161023,31,72.78,5.46],[161022,13,371.98,130.19]]],[64577,1357430,72,3,1,3,4,8,[[161423,5,129.99,32.5],[161422,17,165.99,78.02]]],[64606,1358040,48,3,1,2,4,7,[[161486,5,122.84,42.99],[161487,43,247.49,-197.99],[161485,26,331.97,20.91],[161484,13,391.98,127.39]]],[64627,1358481,72,3,1,3,4,6,[[161537,5,110.49,19.89],[161536,5,109.19,-12.34],[161535,13,331.98,86.32]]],[64630,1358545,144,3,0,6,4,6,[[161545,12,245.98,30.75],[161546,17,193.99,19.4],[161544,2,284.95,25.08]]],[64652,1359007,72,3,1,3,4,8,[[161607,5,128.69,55.34],[161603,5,127.39,31.85],[161606,2,151.17,46.86],[161604,32,112.5,38.25],[161605,2,290.95,109.11]]],[64809,1362307,48,0,0,2,1,6,[[161997,2,223.16,-53.11]]],[64827,1362686,72,3,1,3,4,8,[[162042,15,136.45,-95.51],[162041,5,106.59,9.38]]],[64886,1363926,48,1,2,2,2,6,[[162197,15,148.44,-51.21]]],[64919,1364620,120,3,0,5,4,6,[[162289,31,33.99,12.75],[162287,32,187.5,18.75],[162288,40,288.0,-50.4],[162290,17,199.99,72.0]]],[64958,1365439,96,3,2,4,4,8,[[162389,2,293.95,141.1],[162388,2,56.99,26.22],[162387,12,239.98,117.59]]],[65122,1368887,72,3,1,3,4,8,[[162751,31,199.95,67.58]]],[65223,1371010,96,1,0,4,2,6,[[163001,17,189.99,21.09],[163002,5,116.99,40.95],[163003,12,260.98,32.62],[163000,32,205.0,92.25]]],[65240,1371367,144,1,0,6,2,8,[[163037,26,169.98,38.25]]],[65297,1372565,12,2,2,0,0,8,[[163189,5,103.99,11.75],[163187,5,97.49,25.35],[163188,13,331.98,112.87]]],[65309,1372818,48,0,0,2,1,7,[[163219,12,245.98,71.34],[163220,17,197.99,95.04]]],[65345,1373574,48,0,0,2,1,7,[[163321,5,109.19,8.95],[163322,17,185.99,39.06]]],[65352,1373721,72,3,1,3,4,6,[[163346,5,116.99,52.65],[163345,42,121.49,58.32],[163343,2,215.96,95.02],[163344,2,290.95,2.91],[163347,13,327.98,37.06]]],[65469,1376181,48,0,0,2,1,8,[[163632,5,118.29,55.6],[163635,31,39.59,15.44],[163634,32,142.5,10.69],[163633,15,165.93,51.94],[163636,13,379.98,98.8]]],[65520,1377253,12,2,2,0,0,7,[[163761,5,122.84,1.23],[163759,31,104.37,50.1],[163760,32,250.0,67.5],[163758,31,195.95,90.14]]],[65542,1377715,72,3,1,3,4,8,[[163812,5,103.99,18.72]]],[65576,1378430,48,3,1,2,4,6,[[163887,5,118.29,55.6],[163889,26,197.98,97.01],[163888,13,327.98,6.56],[163890,2,196.77,96.42]]],[66025,1387868,144,3,0,6,4,8,[[165024,12,260.98,26.1],[165022,12,254.98,122.39],[165021,17,165.99,48.14],[165023,2,199.17,67.32]]],[66385,1395436,144,3,0,6,4,8,[[165951,13,331.98,69.72],[165952,5,97.49,30.52],[165954,2,174.57,17.46],[165953,2,172.77,32.48],[165955,2,223.16,111.58]]],[66471,1397244,48,3,1,2,4,7,[[166164,5,113.09,-39.02],[166163,31,35.19,11.61],[166162,37,101.99,10.2],[166166,2,118.78,34.45],[166165,13,335.98,42.0]]],[66556,1399030,12,2,0,1,0,7,[[166363,39,148.78,43.15],[166361,5,109.19,35.49],[166359,32,49.0,23.03],[166362,12,245.98,32.72],[166360,15,149.94,50.68]]],[66561,1399135,48,3,1,2,4,8,[[166374,31,95.98,27.83],[166375,15,163.93,11.48]]],[66565,1399220,144,1,0,6,2,8,[[166384,13,339.98,88.4]]],[66589,1399724,48,0,0,2,1,7,[[166441,2,49.19,15.74],[166438,2,47.99,24.0],[166440,12,260.98,86.12],[166439,42,124.79,19.97],[166437,13,363.98,109.19]]],[66951,1407334,48,3,1,2,4,8,[[167355,5,107.89,26.97],[167354,5,106.59,38.69]]],[66954,1407397,48,0,0,2,1,6,[[167361,26,97.99,41.16],[167358,2,54.59,-12.28],[167362,5,109.19,53.5],[167360,41,278.86,-10.6],[167359,13,319.98,20.16]]],[66955,1407418,144,3,0,6,4,6,[[167363,5,110.49,8.29]]],[67093,1410318,96,3,2,4,4,8,[[167711,15,48.98,15.33],[167712,2,49.79,3.73]]],[67098,1410424,12,2,3,0,0,8,[[167726,17,181.99,18.2],[167729,5,128.69,-30.63],[167730,12,293.98,33.22],[167728,31,79.98,39.99],[167727,2,227.96,54.71]]],[67161,1411748,48,3,1,2,4,8,[[167873,5,110.49,53.04],[167875,26,284.97,21.37],[167874,2,232.76,111.73],[167872,2,224.96,103.48]]],[67167,1411874,72,3,1,3,4,7,[[167890,31,34.79,17.4],[167893,12,287.98,-32.54],[167892,12,284.98,103.45],[167891,26,287.97,83.51]]],[67238,1413366,96,3,2,4,4,6,[[168051,31,169.96,-124.58],[168054,5,110.49,35.91],[168053,5,109.19,50.23],[168052,2,115.18,40.31]]],[67260,1413829,144,3,0,6,4,8,[[168104,5,120.89,18.13],[168106,31,37.19,14.13],[168105,32,42.5,7.1]]],[67301,1414691,48,3,1,2,4,7,[[168199,41,175.91,84.44],[168203,31,100.77,8.87],[168202,12,239.98,100.79],[168201,13,363.98,123.75],[168200,13,359.98,125.99]]],[67341,1415532,48,3,1,2,4,8,[[168305,5,106.59,6.72],[168306,31,38.79,-62.06],[168307,39,219.99,107.8],[168308,17,163.99,73.8]]],[67368,1416099,96,3,2,4,4,8,[[168383,31,185.95,52.07],[168382,26,98.99,29.7],[168386,26,191.98,92.15],[168385,13,359.98,172.79],[168384,26,251.97,-377.96]]],[67369,1416120,120,3,0,5,4,8,[[168387,13,363.98,101.91]]],[67375,1416246,144,3,3,6,4,8,[[168403,17,189.99,76.0],[168402,13,377.98,14.36],[168401,26,351.96,91.51]]],[67385,1416457,144,3,0,6,4,7,[[168426,2,299.95,18.6],[168428,5,126.09,44.13],[168427,5,124.79,36.19]]],[67495,1418769,144,3,0,6,4,8,[[168732,13,395.98,154.43],[168731,5,129.99,48.75]]],[67590,1420766,144,3,0,6,4,6,[[168986,32,44.0,-1.28],[168985,13,359.98,165.59],[168987,31,69.58,7.86]]],[67642,1421859,72,1,0,3,2,7,[[169115,15,46.48,12.09],[169113,2,107.98,-25.16],[169114,26,245.98,21.65]]],[67670,1422447,144,3,0,6,4,8,[[169188,29,319.99,-479.99],[169186,12,284.98,-726.7],[169187,31,140.76,24.63]]],[67707,1423225,48,0,0,2,1,6,[[169271,2,272.99,-204.74],[169274,26,188.98,68.6],[169273,17,191.99,14.4],[169272,15,47.48,16.62]]],[67733,1423772,96,3,2,4,4,6,[[169330,2,113.98,27.36],[169328,2,113.38,24.94],[169332,32,135.0,66.15],[169331,32,132.0,58.08],[169329,32,150.0,19.5]]],[67816,1425516,48,3,1,2,4,8,[[169548,2,199.17,93.61],[169549,5,127.39,57.33],[169547,13,371.98,-241.79]]],[67824,1425685,120,3,0,5,4,8,[[169571,5,128.69,-34.88]]],[67846,1426147,48,1,2,2,2,6,[[169627,39,254.99,102.0],[169631,5,116.99,42.12],[169628,5,114.39,37.75],[169629,32,84.0,23.52],[169630,2,170.07,55.27]]],[67898,1427240,12,2,2,0,0,7,[[169764,15,83.97,-67.17],[169763,13,347.98,-232.1]]],[67913,1427555,48,0,0,2,1,8,[[169789,19,270.59,-64.4],[169790,39,293.99,141.12],[169787,5,126.09,55.48],[169788,2,55.79,27.34]]],[67981,1428985,48,3,1,2,4,8,[[169955,2,58.79,27.04],[169957,31,37.79,1.13],[169956,26,434.96,130.49]]],[68032,1430057,72,3,1,3,4,8,[[170074,5,122.84,60.19],[170077,41,272.99,-200.1],[170078,2,100.78,32.75],[170076,2,99.58,-3.78],[170075,31,135.97,66.62]]],[68065,1430751,144,3,0,6,4,8,[[170171,5,114.39,56.05],[170170,17,193.99,87.3]]],[68119,1431886,120,3,0,5,4,7,[[170310,15,224.91,56.23]]],[68121,1431928,48,3,1,2,4,8,[[170317,12,254.98,66.3],[170316,17,159.99,-7.52],[170315,15,82.97,20.74],[170318,13,379.98,186.19]]],[68140,1432327,144,3,0,6,4,8,[[170361,2,208.77,67.85],[170360,2,203.97,63.84],[170359,17,169.99,45.9],[170362,13,299.99,84.0]]],[68375,1437267,144,3,0,6,4,8,[[170945,13,391.98,-627.17],[170944,2,201.57,-60.47],[170943,2,199.17,95.6]]],[68472,1439306,72,1,0,3,2,6,[[171209,5,129.99,42.25],[171211,12,239.98,69.6],[171210,31,67.18,18.81],[171213,32,139.5,25.11],[171212,2,226.76,56.69]]],[68653,1443111,96,3,2,4,4,6,[[171642,17,167.99,78.96],[171644,15,167.93,57.1],[171641,15,83.97,38.62],[171643,5,124.79,34.94],[171645,32,123.0,55.35]]],[68670,1443468,144,1,0,6,2,8,[[171675,5,129.99,-32.5],[171676,32,44.0,1.06],[171677,2,115.18,-18.77],[171679,32,85.0,40.8],[171678,17,173.99,-19.66]]],[68704,1444183,120,3,0,5,4,6,[[171769,5,122.84,10.07],[171767,12,269.98,132.29],[171768,32,93.0,29.11]]],[68878,1447840,96,3,2,4,4,8,[[172185,5,127.39,0.0],[172182,5,126.09,42.62],[172184,12,287.98,43.2],[172183,2,174.57,45.39]]],[68884,1447966,120,3,0,5,4,7,[[172199,7,25.49,2.24]]],[68979,1449963,120,3,0,5,4,8,[[172294,7,27.35,13.13]]],[69022,1450867,72,3,1,3,4,6,[[172337,7,30.15,10.19]]],[69038,1451204,48,0,0,2,1,8,[[172353,7,29.53,10.72]]],[69054,1451540,12,2,2,0,0,7,[[172369,7,28.9,12.43]]],[69076,1452002,48,3,1,2,4,8,[[172391,7,30.15,12.36]]],[69256,1455786,48,3,1,2,4,8,[[172571,0,54.94,8.79]]],[69344,1457636,12,2,2,0,0,6,[[172659,8,10.5,1.99]]],[69362,1458014,48,0,0,2,1,8,[[172677,8,10.5,3.41]]],[69409,1459002,120,1,3,5,2,8,[[172724,46,420.4,88.28]]],[69511,1461146,48,3,1,2,4,8,[[172826,46,379.71,132.9]]],[69570,1462387,48,0,0,2,1,8,[[172885,46,411.36,-658.17]]],[69942,1470206,72,3,1,3,4,7,[[173257,46,375.19,-26.64]]],[69991,1471236,48,0,0,2,1,8,[[173306,1,310.68,149.12]]],[70122,1473990,72,3,1,3,4,8,[[173437,1,337.46,155.23]]],[70134,1474242,48,0,0,2,1,8,[[173449,1,303.54,84.99]]],[70160,1474789,144,3,0,6,4,8,[[173475,1,342.82,99.42]]],[70171,1475020,48,3,1,2,4,7,[[173486,1,310.68,105.01]]],[70316,1478068,48,1,2,2,2,6,[[173631,1,314.25,147.7]]],[70400,1479834,144,3,0,6,4,8,[[173715,1,285.68,102.84]]],[70489,1481705,48,0,0,2,1,8,[[173804,1,267.83,125.88]]],[70558,1483155,12,2,0,1,0,8,[[173873,47,1470.0,720.3]]],[70598,1483996,96,3,2,4,4,8,[[173913,47,1200.0,300.0]]],[70725,1486666,144,3,0,6,4,7,[[174040,47,1230.0,553.5]]],[70734,1486855,120,1,0,5,2,6,[[174049,47,1417.5,595.35]]],[70777,1487759,72,3,1,3,4,8,[[174092,47,1125.0,-824.63]]],[70788,1487990,96,3,2,4,4,6,[[174103,47,1417.5,-510.3]]],[70887,1490071,72,1,0,3,2,6,[[174202,48,222.53,42.28]]],[70938,1491143,48,0,0,2,1,7,[[174253,48,212.42,-371.73]]],[70951,1491416,48,0,0,2,1,6,[[174266,48,252.88,70.81]]],[71097,1494485,72,3,1,3,4,6,[[174412,48,202.3,68.38]]],[71098,1494506,96,3,2,4,4,8,[[174413,48,207.36,78.8]]],[71121,1494990,48,3,1,2,4,7,[[174436,48,222.53,106.82]]],[71145,1495494,144,3,0,6,4,6,[[174460,3,456.87,127.92]]],[71184,1496314,120,3,0,5,4,8,[[174499,3,369.18,-70.51]]],[71352,1499846,72,1,0,3,2,8,[[174667,3,406.1,142.14]]],[71389,1500623,48,0,0,2,1,7,[[174704,9,161.09,14.18]]],[71435,1501590,48,0,0,2,1,6,[[174750,9,144.65,47.01]]],[71552,1504050,72,3,1,3,4,8,[[174867,9,162.74,56.96]]],[71603,1505122,96,3,3,4,4,16,[[174918,9,157.8,18.94]]],[71615,1505374,48,0,0,2,1,14,[[174930,9,144.65,54.25]]],[71722,1507623,72,3,1,3,4,14,[[175037,9,143.01,37.18]]],[72026,1514013,48,0,0,2,1,14,[[175341,36,442.04,212.18]]],[72033,1514161,96,3,2,4,4,13,[[175348,36,495.3,14.86]]],[72186,1517377,48,1,3,2,2,16,[[175501,33,234.43,114.87]]],[72263,1518995,48,0,0,2,1,15,[[175578,33,254.94,122.37]]],[72289,1519542,120,3,0,5,4,16,[[175604,33,284.25,127.91]]],[72294,1519647,120,3,0,5,4,15,[[175609,33,234.43,17.58]]],[72367,1521181,48,0,0,2,1,13,[[175682,4,179.22,-119.54]]],[72415,1522190,12,2,2,0,0,16,[[175730,4,210.85,54.82]]],[72676,1527677,48,3,1,2,4,15,[[175991,10,218.95,85.39]]],[72830,1530914,12,2,2,0,0,14,[[176145,10,252.83,91.02]]],[72924,1532890,48,0,0,2,1,16,[[176239,45,76.8,21.12]]],[72953,1533500,96,3,3,4,4,13,[[176268,45,69.21,32.53]]],[72992,1534319,72,1,0,3,2,15,[[176307,45,71.74,33.0]]],[73078,1536127,96,1,0,4,2,16,[[176393,22,245.81,120.45]]],[73239,1539512,120,3,0,5,4,13,[[176554,16,9.69,4.56]]],[73293,1540647,96,1,0,4,2,16,[[176608,16,9.69,4.46]]],[73379,1542454,120,3,3,5,4,13,[[176694,16,8.66,-7.44]]],[73397,1542833,12,2,2,0,0,13,[[176712,16,8.66,2.25]]],[73400,1542896,144,1,0,6,2,13,[[176715,16,9.58,2.49]]],[73451,1543968,48,3,1,2,4,16,[[176766,16,8.66,4.24]]],[73539,1545818,120,3,0,5,4,16,[[176854,11,35.78,9.3]]],[73557,1546196,72,3,1,3,4,14,[[176872,11,35.78,2.68]]],[73573,1546532,96,3,2,4,4,14,[[176888,11,34.58,12.55]]],[73584,1546764,120,3,0,5,4,16,[[176899,11,39.75,-9.46]]],[73635,1547836,144,3,0,6,4,14,[[176950,11,38.56,6.44]]],[73736,1549959,48,3,1,2,4,13,[[177051,6,211.5,19.88]]],[73920,1553827,144,3,3,6,4,13,[[177235,6,172.66,21.58]]],[74020,1555929,144,3,0,6,4,14,[[177335,7,29.84,12.53]]],[74033,1556202,96,3,2,4,4,13,[[177348,7,27.97,2.8]]],[74186,1559418,48,1,2,2,2,16,[[177501,0,58.49,7.31]]],[74215,1560028,144,3,0,6,4,13,[[177530,8,9.03,4.34]]],[74270,1561184,48,0,0,2,1,14,[[177585,8,9.26,1.57]]],[74375,1563391,144,1,0,6,2,16,[[177690,1,292.82,109.81]]],[74474,1565472,120,1,0,5,2,13,[[177789,1,337.46,122.5]]],[74560,1567280,144,3,0,6,4,16,[[177875,47,1417.5,372.8]]],[74594,1567995,48,0,0,2,1,16,[[177909,48,230.12,75.94]]],[74711,1570454,12,2,0,1,0,16,[[178026,48,189.66,16.5]]],[74993,1576382,96,3,2,4,4,14,[[178308,9,139.72,52.4]]],[75036,1577286,48,3,1,2,4,13,[[178351,9,156.16,6.25]]],[75040,1577370,144,3,0,6,4,14,[[178355,9,162.74,76.49]]],[75178,1580271,96,3,2,4,4,16,[[178493,36,503.29,170.11]]],[75199,1580712,120,3,0,5,4,14,[[178514,33,281.32,53.45]]],[75351,1583907,48,0,0,2,1,15,[[178666,10,237.19,4.74]]],[75598,1589099,96,1,0,4,2,13,[[178913,45,74.27,21.54]]],[75606,1589267,48,1,2,2,2,15,[[178921,45,82.71,39.7]]],[75651,1590213,48,3,1,2,4,13,[[178966,45,73.43,26.65]]],[75730,1591874,144,1,0,6,2,16,[[179045,22,262.2,-117.99]]],[75761,1592526,48,1,2,2,2,14,[[179076,22,317.92,146.24]]],[75801,1593366,12,2,0,1,0,15,[[179116,22,245.81,92.18]]],[76111,1599883,48,3,1,2,4,16,[[179426,16,11.31,0.23]]],[76181,1601354,48,3,1,2,4,16,[[179496,16,11.08,0.33]]],[76259,1602994,120,1,0,5,2,14,[[179574,11,29.81,14.31]]],[76268,1603183,96,1,0,4,2,13,[[179583,11,36.17,-3.18]]],[76300,1603856,144,3,0,6,4,16,[[179615,11,33.79,8.78]]],[76341,1604718,48,3,1,2,4,15,[[179656,11,36.97,7.87]]],[76345,1604802,144,1,0,6,2,16,[[179660,11,38.56,14.0]]],[76375,1605432,144,3,0,6,4,13,[[179690,11,35.78,-26.22]]],[76519,1608459,120,1,0,5,2,16,[[179834,11,35.78,8.94]]],[76595,1610057,48,0,0,2,1,16,[[179910,11,37.76,11.82]]],[76597,1610099,48,0,0,2,1,13,[[179912,11,38.56,18.12]]],[76618,1610540,96,3,2,4,4,14,[[179933,11,39.75,-29.14]]],[76646,1611129,48,3,1,2,4,14,[[179961,11,36.17,18.09]]],[76652,1611255,72,3,3,3,4,14,[[179967,11,38.96,9.74]]],[76765,1613630,48,0,3,2,1,13,[[180080,11,32.6,-25.0]]],[76803,1614429,96,3,2,4,4,16,[[180118,11,33.39,2.5]]],[76899,1616447,120,3,0,5,4,16,[[180214,6,183.45,66.59]]],[77076,1620168,48,3,1,2,4,14,[[180391,6,176.97,86.72]]],[77122,1621135,72,3,1,3,4,15,[[180437,6,205.03,102.51]]]]}</script>
+<script>
+"use strict";
+/* Rules and formulas. No page code here. They mirror src/02_clean_data.py,
+   src/05_impact_simulation.py and docs/KPI_SPEC.md. */
+
+const MODES = ["First Class", "Second Class", "Same Day", "Standard Class"];
+const STATUSES = ["Late delivery", "Advance shipping", "Shipping on time", "Shipping canceled"];
+const CANCELED = "Shipping canceled";
+const MAX_DAYS = 30; // This page's own limit. The source data runs from 0 to 6 days.
+const MIN_GROUP = 20; // Smallest group that can be ranked by a rate or an average.
+const ISSUE_LIMIT = 5000; // Issues kept in detail. All of them are counted.
+
+const COLUMNS = [
+  { key: "itemId", source: "Order Item Id", clean: "order_item_id", kind: "id", type: "Whole number", rule: "One per row, never repeated" },
+  { key: "orderId", source: "Order Id", clean: "order_id", kind: "id", type: "Whole number", rule: "Same on every item of an order" },
+  { key: "ordered", source: "order date (DateOrders)", clean: "order_date", kind: "date", type: "Date and time", rule: "Month first, 24-hour: 1/31/2018 22:56" },
+  { key: "shipped", source: "shipping date (DateOrders)", clean: "shipping_date", kind: "date", type: "Date and time", rule: "Same format, not before the order date" },
+  { key: "actual", source: "Days for shipping (real)", clean: "days_shipping_actual", kind: "days", type: "Whole number", rule: "0 to 30 days (0 to 6 in the source data)" },
+  { key: "promised", source: "Days for shipment (scheduled)", clean: "days_shipping_scheduled", kind: "days", type: "Whole number", rule: "0 to 30 days (0, 1, 2 or 4 in the source data)" },
+  { key: "mode", source: "Shipping Mode", clean: "shipping_mode", kind: "choice", allowed: MODES, type: "Text", rule: MODES.join(", ") },
+  { key: "status", source: "Delivery Status", clean: "delivery_status", kind: "choice", allowed: STATUSES, type: "Text", rule: STATUSES.join(", ") },
+  { key: "market", source: "Market", clean: "market", kind: "text", type: "Text", rule: "Not empty, for example Europe or LATAM" },
+  { key: "region", source: "Order Region", clean: "order_region", kind: "text", type: "Text", rule: "Not empty, for example Western Europe" },
+  { key: "department", source: "Department Name", clean: "department_name", kind: "text", type: "Text", rule: "Not empty, for example Fan Shop" },
+  { key: "category", source: "Category Name", clean: "category_name", kind: "text", type: "Text", rule: "Not empty, for example Fishing" },
+  { key: "sales", source: "Order Item Total", clean: "order_item_total", kind: "amount", type: "Number", rule: "Zero or more, no currency symbol" },
+  { key: "profit", source: "Order Profit Per Order", clean: "order_item_profit", kind: "number", type: "Number", rule: "Can be negative" },
+];
+const COL = Object.fromEntries(COLUMNS.map((c, i) => [c.key, i]));
+// Fields that must be the same on every item of an order.
+const ORDER_FIELDS = ["ordered", "shipped", "actual", "promised", "mode", "status", "market", "region"].map((k) => COL[k]);
+
+const ISSUE_KINDS = {
+  type: { label: "Wrong type or value", level: "error", action: "Row removed" },
+  missing: { label: "Missing value", level: "warning", action: "Row removed" },
+  range: { label: "Out of range", level: "warning", action: "Row removed" },
+  duplicate: { label: "Repeated order item", level: "warning", action: "First one kept, repeats removed" },
+  conflict: { label: "Items of one order disagree", level: "warning", action: "Whole order removed" },
+  mismatch: { label: "Days or status do not match", level: "warning", action: "Kept, day columns are used" },
+};
+
+const EMPTY = new Set(["", "na", "n/a", "#n/a", "<na>", "nan", "null", "none"]);
+const MINUTE = 60000;
+const DAY = 1440 * MINUTE;
+const tidy = (v) => v.replace(/\s+/g, " ").trim();
+const plain = (v) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
+const cents = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
+
+function utc(y, mo, d, h, mi) {
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  const same = t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  return same && h < 24 && mi < 60 ? t.getTime() : null;
+}
+
+function sourceDate(ms) {
+  const t = new Date(ms);
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()}/${t.getUTCFullYear()} ${t.getUTCHours()}:${String(t.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+const isoDate = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+
+function checkDate(raw, date1904) {
+  if (typeof raw === "number") { // Excel stores dates as day counts.
+    const ms = Math.round((raw + (date1904 ? 1462 : 0) - 25569) * 1440) * MINUTE;
+    if (ms > Date.UTC(1990, 0, 1) && ms < Date.UTC(2100, 0, 1)) return { value: ms };
+    return { problem: "Not a date", fix: "Use a date such as 1/31/2018 22:56" };
+  }
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2})$/.exec(raw);
+  if (m) {
+    const [mo, d, y, h, mi] = m.slice(1).map(Number);
+    const ms = utc(y, mo, d, h, mi);
+    if (ms !== null) return { value: ms };
+    const swapped = mo > 12 ? utc(y, d, mo, h, mi) : null;
+    if (swapped !== null) return { problem: "Day and month look swapped", fix: `Write the month first: ${sourceDate(swapped)}` };
+    return { problem: "This date or time does not exist", fix: "Check the month, day and time" };
+  }
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(raw);
+  if (iso) {
+    const ms = utc(+iso[1], +iso[2], +iso[3], +(iso[4] || 0), +(iso[5] || 0));
+    if (ms !== null) return { problem: "Wrong date format", fix: `Write it as ${sourceDate(ms)}` };
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(raw)) return { problem: "The time is missing", fix: `Add the time: ${raw} 0:00` };
+  if (/^\d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2}:\d{2}$/.test(raw)) return { problem: "Seconds are not expected", fix: `Write it as ${raw.slice(0, -3)}` };
+  return { problem: "Not a date in the expected format", fix: "Use month/day/year hour:minute, such as 1/31/2018 22:56" };
+}
+
+function checkNumber(raw, whole) {
+  const value = typeof raw === "number" ? raw : /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(raw) ? Number(raw) : NaN;
+  if (Number.isFinite(value) && (!whole || Number.isSafeInteger(value))) return { value };
+  if (Number.isFinite(value)) return { problem: "Not a whole number", fix: "Remove the decimals" };
+  const bare = String(raw).replace(/[^\d.\-]/g, "");
+  const usable = /^-?\d+(\.\d+)?$/.test(bare) && !/[a-z]/i.test(String(raw));
+  return { problem: "Not a number", fix: usable ? `Write it as ${bare}` : whole ? "Use a whole number such as 4" : "Use a plain number such as 314.64" };
+}
+
+/* One cell. Returns {value} or {kind, problem, fix}. */
+function checkCell(column, raw, date1904) {
+  if (typeof raw === "string") raw = tidy(raw);
+  else if (typeof raw !== "number") raw = raw == null ? "" : String(raw);
+  if (typeof raw === "string" && EMPTY.has(raw.toLowerCase())) {
+    return { kind: "missing", problem: "No value", fix: "Fill in this cell" };
+  }
+  let r;
+  switch (column.kind) {
+    case "date":
+      r = checkDate(raw, date1904);
+      break;
+    case "text":
+      return { value: String(raw) };
+    case "choice": {
+      if (column.allowed.includes(raw)) return { value: raw };
+      const near = column.allowed.find((a) => plain(a) === plain(String(raw)).replace("cancelled", "canceled"));
+      return { kind: "type", problem: "Not an allowed value", fix: near ? `Write it as ${near}` : `Use one of: ${column.allowed.join(", ")}` };
+    }
+    default:
+      r = checkNumber(raw, column.kind === "id" || column.kind === "days");
+  }
+  if (r.problem) return { kind: "type", ...r };
+  if (column.kind === "id" && r.value <= 0) return { kind: "range", problem: "ID is not above zero", fix: "Use a positive whole number" };
+  if (column.kind === "days" && r.value < 0) return { kind: "range", problem: "Negative number of days", fix: "Use 0 or more" };
+  if (column.kind === "days" && r.value > MAX_DAYS) return { kind: "range", problem: `More than ${MAX_DAYS} days`, fix: "Check the value and its unit" };
+  if (column.kind === "amount" && r.value < 0) return { kind: "range", problem: "Negative amount", fix: "Use zero or more" };
+  if (column.kind === "amount" || column.kind === "number") r.value = cents(r.value);
+  return r;
+}
+
+/* Header check. Extra columns are ignored, so personal data is never kept. */
+function checkHeaders(headers) {
+  const found = headers.map((h) => String(h ?? "").replace(/^\uFEFF/, "").trim());
+  const missing = [];
+  const repeated = [];
+  const index = COLUMNS.map((c) => {
+    const at = found.indexOf(c.source);
+    if (at < 0) {
+      const near = found.find((h) => plain(h) === plain(c.source) || plain(h) === plain(c.clean));
+      missing.push({ name: c.source, near: near || null });
+    } else if (found.indexOf(c.source, at + 1) >= 0) repeated.push(c.source);
+    return at;
+  });
+  return { found, index, missing, repeated, extra: found.filter((h) => h && !COLUMNS.some((c) => c.source === h)).length };
+}
+
+/* table: { name, headers, rows: [[cell x 14, row number]], uneven: [[row number, cells]], blank, date1904 } */
+function validate(table) {
+  const head = checkHeaders(table.headers);
+  const result = {
+    file: table.name, checkedAt: new Date().toISOString(), headers: head, blocking: [],
+    rowsRead: table.rows.length + table.uneven.length, blankRows: table.blank,
+    counts: Object.fromEntries(Object.keys(ISSUE_KINDS).map((k) => [k, 0])),
+    issues: [], byColumn: COLUMNS.map((c) => ({ column: c.source, missing: 0, invalid: 0 })),
+    rowsRemoved: 0, rows: [], status: "failed",
+  };
+  if (head.missing.length) result.blocking.push(`${head.missing.length} required column${head.missing.length > 1 ? "s are" : " is"} missing`);
+  if (head.repeated.length) result.blocking.push(`Column appears more than once: ${head.repeated.join(", ")}`);
+  if (!result.blocking.length && !result.rowsRead) result.blocking.push("The file has headers but no data rows");
+  if (result.blocking.length) return result;
+
+  const add = (kind, row, column, value, problem, fix) => {
+    result.counts[kind]++;
+    if (result.issues.length < ISSUE_LIMIT) result.issues.push({ kind, row, column, value: String(value ?? ""), problem, fix });
+  };
+  for (const [row, cells] of table.uneven) {
+    add("type", row, "Whole row", `${cells} values`, `The header has ${table.headers.length} columns`, "Check for a missing or extra comma or quote");
+  }
+
+  const ROW = COLUMNS.length;
+  let good = [];
+  for (const cells of table.rows) {
+    const out = new Array(ROW + 1);
+    out[ROW] = cells[ROW];
+    let ok = true;
+    for (let c = 0; c < ROW; c++) {
+      const r = checkCell(COLUMNS[c], cells[c], table.date1904);
+      if (r.problem) {
+        ok = false;
+        add(r.kind, cells[ROW], COLUMNS[c].source, cells[c], r.problem, r.fix);
+        result.byColumn[c][r.kind === "missing" ? "missing" : "invalid"]++;
+      } else out[c] = r.value;
+    }
+    if (ok && out[COL.shipped] < out[COL.ordered]) {
+      ok = false;
+      add("range", out[ROW], COLUMNS[COL.shipped].source, cells[COL.shipped], "Shipped before it was ordered", "Check both dates");
+      result.byColumn[COL.shipped].invalid++;
+    }
+    if (ok) good.push(out);
+  }
+
+  const firstRow = new Map();
+  good = good.filter((r) => {
+    const first = firstRow.get(r[COL.itemId]);
+    if (first === undefined) return firstRow.set(r[COL.itemId], r[ROW]), true;
+    add("duplicate", r[ROW], COLUMNS[COL.itemId].source, r[COL.itemId], `Same ID as row ${first}`, "Keep one row per order item");
+    return false;
+  });
+
+  const firstItem = new Map();
+  const conflicted = new Set();
+  for (const r of good) {
+    const first = firstItem.get(r[COL.orderId]);
+    if (!first) { firstItem.set(r[COL.orderId], r); continue; }
+    const c = ORDER_FIELDS.find((f) => first[f] !== r[f]);
+    if (c === undefined) continue;
+    conflicted.add(r[COL.orderId]);
+    const show = (v) => (COLUMNS[c].kind === "date" ? sourceDate(v) : v);
+    add("conflict", r[ROW], COLUMNS[c].source, show(r[c]), `Row ${first[ROW]} of the same order has ${show(first[c])}`, "Use the same value on every item of the order");
+  }
+  if (conflicted.size) good = good.filter((r) => !conflicted.has(r[COL.orderId]));
+
+  for (const r of good) {
+    const days = Math.floor(r[COL.shipped] / DAY) - Math.floor(r[COL.ordered] / DAY);
+    if (days !== r[COL.actual]) {
+      add("mismatch", r[ROW], COLUMNS[COL.actual].source, r[COL.actual], `The dates are ${days} calendar days apart`, "Check the dates, or whether day and month are swapped");
+    } else if (r[COL.status] !== CANCELED && (r[COL.status] === "Late delivery") !== (r[COL.actual] > r[COL.promised])) {
+      add("mismatch", r[ROW], COLUMNS[COL.status].source, r[COL.status], `Took ${r[COL.actual]} days, promised ${r[COL.promised]}`, "Check the status and the day columns");
+    }
+  }
+
+  result.issues.sort((a, b) => (ISSUE_KINDS[a.kind].level > ISSUE_KINDS[b.kind].level ? 1 : ISSUE_KINDS[a.kind].level < ISSUE_KINDS[b.kind].level ? -1 : a.row - b.row));
+  result.rows = good;
+  result.rowsRemoved = result.rowsRead - good.length;
+  if (!good.length) result.blocking.push("No row passed every check");
+  const total = Object.values(result.counts).reduce((a, b) => a + b, 0);
+  result.status = result.blocking.length || result.counts.type ? "failed" : total ? "warnings" : "pass";
+  return result;
+}
+
+/* Valid rows to orders and items. Shipping facts are the same on every item of an order. */
+function buildModel(rows) {
+  const orders = [];
+  const byId = new Map();
+  const table = () => ({ keys: new Map(), list: [] });
+  const places = table();
+  const cats = table();
+  const code = (t, parent, name) => {
+    const key = `${parent}\u0000${name}`;
+    if (!t.keys.has(key)) t.list.push({ parent, name, label: name, id: t.keys.set(key, t.list.length).size - 1 });
+    return t.keys.get(key);
+  };
+  const items = rows.map((r) => {
+    let o = byId.get(r[COL.orderId]);
+    if (!o) {
+      o = {
+        ordered: r[COL.ordered], hour: new Date(r[COL.ordered]).getUTCHours(), mode: MODES.indexOf(r[COL.mode]),
+        actual: r[COL.actual], promised: r[COL.promised], delay: r[COL.actual] - r[COL.promised],
+        canceled: r[COL.status] === CANCELED, place: code(places, r[COL.market], r[COL.region]), mark: 0, sales: 0, profit: 0,
+      };
+      byId.set(r[COL.orderId], o);
+      orders.push(o);
+    }
+    return { order: o, cat: code(cats, r[COL.department], r[COL.category]), sales: r[COL.sales], profit: r[COL.profit] };
+  });
+  for (const t of [places, cats]) { // Two categories are both called Electronics, so add the department.
+    const seen = {};
+    for (const e of t.list) seen[e.name] = (seen[e.name] || 0) + 1;
+    for (const e of t.list) if (seen[e.name] > 1) e.label = `${e.name} (${e.parent})`;
+  }
+  let first = Infinity;
+  let last = -Infinity;
+  for (const o of orders) { first = Math.min(first, o.ordered); last = Math.max(last, o.ordered); }
+  return { orders, items, places: places.list, cats: cats.list, first, last, stamp: 0 };
+}
+
+const group = () => ({ orders: 0, late: 0, actual: 0, promised: 0, sales: 0, profit: 0 });
+
+/* All figures for one set of filters. Each order counts once; canceled orders are left out of rates. */
+function analyze(model, filter) {
+  const stamp = ++model.stamp;
+  const picked = [];
+  const byCat = model.cats.map(() => ({ ...group(), seen: new Set() }));
+  for (const it of model.items) {
+    const o = it.order;
+    const p = model.places[o.place];
+    if (filter.mode !== "" && o.mode !== +filter.mode) continue;
+    if (filter.market !== "" && p.parent !== filter.market) continue;
+    if (filter.region !== "" && o.place !== +filter.region) continue;
+    if (filter.category !== "" && it.cat !== +filter.category) continue;
+    if (o.ordered < filter.from || o.ordered >= filter.to + DAY) continue;
+    if (o.mark !== stamp) { o.mark = stamp; o.sales = 0; o.profit = 0; picked.push(o); }
+    o.sales += it.sales;
+    o.profit += it.profit;
+    if (o.canceled) continue;
+    const c = byCat[it.cat];
+    const late = o.delay > 0;
+    if (!c.seen.has(o)) { c.seen.add(o); c.orders++; c.late += late; c.actual += o.actual; c.promised += o.promised; }
+    if (late) { c.sales += it.sales; c.profit += it.profit; }
+  }
+  const total = group();
+  const byMode = MODES.map(() => ({ ...group(), cells: new Map(), promises: new Set() }));
+  const byPlace = model.places.map(group);
+  const noon = { before: 0, beforeLate: 0, from: 0, fromLate: 0 };
+  let canceled = 0;
+  for (const o of picked) {
+    if (o.canceled) { canceled++; continue; }
+    const late = o.delay > 0;
+    const m = byMode[o.mode];
+    for (const g of [total, m, byPlace[o.place]]) {
+      g.orders++; g.actual += o.actual; g.promised += o.promised;
+      if (late) { g.late++; g.sales += o.sales; g.profit += o.profit; }
+    }
+    m.promises.add(o.promised);
+    const key = o.actual * 100 + o.promised;
+    const cell = m.cells.get(key) || { actual: o.actual, promised: o.promised, n: 0, sales: 0, profit: 0 };
+    cell.n++; cell.sales += o.sales; cell.profit += o.profit;
+    m.cells.set(key, cell);
+    if (MODES[o.mode] === "Same Day") {
+      const half = o.hour >= 12 ? "from" : "before";
+      noon[half]++;
+      if (late) noon[`${half}Late`]++;
+    }
+  }
+  return { totalOrders: picked.length, canceled, shipped: total, byMode, byPlace, byCat, noon };
+}
+
+/* Recount late orders with extra promised days per mode. Actual days never change. */
+function simulate(stats, extra) {
+  const all = { late: 0, sales: 0, profit: 0 };
+  const byMode = stats.byMode.map((m, i) => {
+    let late = 0;
+    for (const c of m.cells.values()) {
+      if (c.actual <= c.promised + extra[i]) continue;
+      late += c.n; all.sales += c.sales; all.profit += c.profit;
+    }
+    all.late += late;
+    return late;
+  });
+  return { ...all, byMode, removed: stats.shipped.late - all.late, salesRemoved: stats.shipped.sales - all.sales, profitRemoved: stats.shipped.profit - all.profit };
+}
+
+const SCENARIOS = {
+  A: { extra: [1, 0, 0, 0], text: "First Class to 2 days" },
+  B: { extra: [0, 2, 0, 0], text: "Second Class to 4 days" },
+  C: { extra: [1, 2, 0, 0], text: "First Class to 2, Second Class to 4" },
+  D: { extra: [0, 0, 0, 1], text: "Standard Class to 5 days" },
+};
+
+/* Text that a spreadsheet would run as a formula gets a leading apostrophe. */
+function csvCell(v) {
+  let s = String(v ?? "");
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+const toCsv = (rows) => rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+
+function cleanedCsv(rows) {
+  const out = [[...COLUMNS.map((c) => c.clean), "is_canceled", "delay_days"]];
+  for (const r of rows) {
+    out.push([
+      ...COLUMNS.map((c, i) => (c.kind === "date" ? isoDate(r[i]) : r[i])),
+      r[COL.status] === CANCELED ? 1 : 0, r[COL.actual] - r[COL.promised],
+    ]);
+  }
+  return toCsv(out);
+}
+
+/* The sample is stored compactly, then written out as a normal source file so it takes the same path as an upload. */
+function sampleRows(sample) {
+  const base = Date.UTC(2015, 0, 1);
+  const rows = [];
+  for (const [orderId, minute, hours, mode, status, actual, promised, place, items] of sample.orders) {
+    const at = base + minute * MINUTE;
+    const [market, region] = sample.places[place];
+    for (const [itemId, cat, sales, profit] of items) {
+      const [department, category] = sample.categories[cat];
+      rows.push([itemId, orderId, sourceDate(at), sourceDate(at + hours * 60 * MINUTE), actual, promised, sample.modes[mode], sample.statuses[status], market, region, department, category, sales, profit]);
+    }
+  }
+  return rows;
+}
+const sourceCsv = (rows) => toCsv([COLUMNS.map((c) => c.source), ...rows]);
+
+/* A copy of the sample with one of each problem, to show the checks. */
+function brokenRows(sample) {
+  const rows = sampleRows(sample).slice(0, 400);
+  const set = (row, key, value) => { rows[row][COL[key]] = value; };
+  set(4, "ordered", "31/12/2015 10:15");
+  set(9, "shipped", "2015-02-11 08:00");
+  set(15, "sales", "$1,299.98");
+  set(22, "actual", "four");
+  set(30, "mode", "first class");
+  set(41, "category", "");
+  set(42, "region", "N/A");
+  set(55, "actual", -2);
+  set(63, "promised", 90);
+  rows.splice(80, 0, [...rows[79]]);
+  const single = rows.findIndex((r, i) => i > 100 && rows[i - 1][1] !== r[1] && rows[i + 1][1] !== r[1] && r[4] < 6 && r[7] === "Advance shipping");
+  rows[single][COL.actual] += 1;
+  const multi = rows.findIndex((r, i) => i > 200 && rows[i - 1][1] === r[1]);
+  rows[multi][COL.market] = rows[multi][COL.market] === "Europe" ? "LATAM" : "Europe";
+  return rows;
+}
+
+if (typeof module !== "undefined") module.exports = { MODES, COLUMNS, COL, SCENARIOS, validate, buildModel, analyze, simulate, cleanedCsv, checkCell, checkHeaders, sampleRows, brokenRows, sourceCsv, toCsv, sourceDate };
+</script>
+<script>
+"use strict";
+/* The page: reading files, showing the checks, drawing the dashboard. */
+const XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+const XLSX_HASH = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
+const MAX_MB = 200;
+const $ = (id) => document.getElementById(id);
+const state = { check: null, model: null, stats: null, extra: [0, 0, 0, 0], days: "average", group: "region", rank: "late", charts: {} };
+
+const int = (v) => v.toLocaleString("en-US");
+const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(2)}%` : "–");
+const avg = (a, b) => (b ? (a / b + 0).toFixed(2).replace("-0.00", "0.00") : "–");
+const money = (v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : int(Math.round(v)));
+const plural = (n, word) => `${int(n)} ${word}${n === 1 ? "" : "s"}`;
+const dayText = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/* Builds elements with text only, so file contents can never run as HTML. */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "style") node.style.cssText = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "class") node.className = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+}
+function fillTable(table, heads, rows) {
+  const cls = (h) => (h.n ? { class: "n" } : h.raw ? { class: "raw" } : {});
+  table.replaceChildren(
+    el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", { scope: "col", ...(h.n ? { class: "n" } : {}) }, h.t)))),
+    el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((v, i) => el("td", cls(heads[i]), v))))),
+  );
+  return table;
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const paint = () => new Promise((r) => setTimeout(r, 30));
+
+/* ---------- Reading ---------- */
+
+function decode(buffer) {
+  const b = new Uint8Array(buffer);
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(b);
+  } catch {
+    return new TextDecoder("windows-1252").decode(b); // The original dataset uses this encoding.
+  }
+}
+
+function newTable(name, headers) {
+  return { name, headers, rows: [], uneven: [], blank: 0, date1904: false, index: checkHeaders(headers).index };
+}
+function addRow(table, cells, row, strict) {
+  if (cells.every((c) => c === "" || c === null)) { table.blank++; return; }
+  if (strict && cells.length !== table.headers.length) { table.uneven.push([row, cells.length]); return; }
+  const kept = table.index.map((i) => (i < 0 ? "" : cells[i]));
+  kept.push(row);
+  table.rows.push(kept);
+}
+
+function readCsv(name, text) {
+  if (!window.Papa) throw new Error("The CSV reader did not load. Connect to the internet and reload the page.");
+  let table = null;
+  let row = 0;
+  let quote = null;
+  Papa.parse(text, {
+    step: ({ data, errors }) => {
+      row++;
+      if (!quote && errors.some((e) => e.type === "Quotes")) quote = row;
+      if (!table) table = newTable(name, data);
+      else addRow(table, data, row, true);
+    },
+  });
+  if (!table) throw new Error("This file is empty.");
+  if (quote) throw new Error(`Row ${quote} has a quote mark that is not closed. Fix that row and load the file again.`);
+  return table;
+}
+
+function loadScript(src, integrity) {
+  return new Promise((ok, fail) => {
+    const s = el("script", { src, integrity, crossorigin: "anonymous" });
+    s.onload = ok;
+    s.onerror = () => fail(new Error("The Excel reader did not load. Connect to the internet, or save the file as CSV and load that."));
+    document.head.append(s);
+  });
+}
+async function readXlsx(name, buffer) {
+  if (!window.XLSX) await loadScript(XLSX_URL, XLSX_HASH);
+  let book;
+  try {
+    book = XLSX.read(buffer, { dense: true });
+  } catch {
+    throw new Error("This Excel file could not be read. Check that it opens in Excel and has no password.");
+  }
+  const sheet = book.SheetNames[0];
+  const data = XLSX.utils.sheet_to_json(book.Sheets[sheet], { header: 1, raw: true, defval: "", blankrows: true });
+  if (!data.length) throw new Error(`The first sheet, "${sheet}", is empty.`);
+  const table = newTable(book.SheetNames.length > 1 ? `${name}, sheet "${sheet}"` : name, data[0].map(String));
+  table.date1904 = Boolean(book.Workbook?.WBProps?.date1904);
+  data.slice(1).forEach((r, i) => addRow(table, r, i + 2, false));
+  return table;
+}
+
+async function load(name, read) {
+  $("message").hidden = true;
+  $("busy").hidden = false;
+  $("busy").textContent = `Reading ${name}…`;
+  await paint();
+  try {
+    const table = await read();
+    $("busy").textContent = `Checking ${plural(table.rows.length, "row")}…`;
+    await paint();
+    state.check = validate(table);
+    state.model = null;
+    $("dash").hidden = true;
+    showCheck(false);
+    if (state.check.status === "pass") openDashboard();
+    else $("checkTitle").focus();
+  } catch (e) {
+    $("message").textContent = e.message;
+    $("message").hidden = false;
+  }
+  $("busy").hidden = true;
+}
+function loadFile(file) {
+  if (!file) return;
+  load(file.name, async () => {
+    const kind = /\.(csv|xlsx)$/i.exec(file.name)?.[1].toLowerCase();
+    if (!kind) throw new Error("Use a .csv or .xlsx file.");
+    if (file.size > MAX_MB * 1048576) throw new Error(`This file is larger than ${MAX_MB} MB. Split it and load one part.`);
+    const buffer = await file.arrayBuffer();
+    const zip = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
+    const isZip = zip[0] === 0x50 && zip[1] === 0x4b;
+    if (kind === "xlsx") {
+      if (!isZip) throw new Error("This file is named .xlsx but is not an Excel workbook.");
+      return readXlsx(file.name, buffer);
+    }
+    if (isZip) throw new Error("This file is named .csv but is an Excel workbook. Rename it to .xlsx.");
+    return readCsv(file.name, decode(buffer));
+  });
+}
+
+/* ---------- File check ---------- */
+
+const STATUS_TEXT = { pass: "Pass", warnings: "Pass with warnings", failed: "Failed" };
+
+function showCheck(done) {
+  const c = state.check;
+  $("check").hidden = false;
+  const removed = c.rowsRemoved;
+  const shown = done && c.status === "failed" ? "warnings" : c.status;
+  $("badge").className = `badge ${shown}`;
+  $("badge").textContent = STATUS_TEXT[shown];
+  const body = [];
+  const actions = [];
+  const report = el("button", { type: "button", onclick: saveReportCsv }, "Download check report");
+  const cancel = el("button", { type: "button", onclick: cancelFile }, done ? "Load another file" : "Cancel");
+
+  if (c.blocking.length) {
+    actions.push(report, cancel);
+    body.push(el("p", {}, `${c.file} cannot be used yet. ${c.blocking.join(". ")}.`));
+    if (c.headers.missing.length) {
+      body.push(el("div", { class: "two" },
+        el("div", {}, el("h3", {}, "Missing columns"), el("ul", { class: "plainlist" }, ...c.headers.missing.map((m) =>
+          el("li", {}, m.name, m.near ? el("span", { class: "muted" }, ` (rename "${m.near}" to this)`) : null)))),
+        el("div", {}, el("h3", {}, "Columns found in the file"), el("p", { class: "small muted", style: "overflow-wrap:anywhere;margin-top:8px" }, c.headers.found.filter(Boolean).join(", ") || "None"))));
+    }
+  } else if (c.status === "pass") {
+    actions.push(cancel);
+    body.push(el("p", {}, `${c.file}: ${plural(c.rowsRead, "row")} checked, no problems found.`));
+  } else {
+    if (!done) {
+      const label = removed ? `Remove ${plural(removed, "row")} and continue` : "Continue";
+      actions.push(el("button", { type: "button", class: "main", onclick: () => { openDashboard(); } }, label));
+    }
+    actions.push(report, cancel);
+    const lead = done
+      ? `${c.file}: ${plural(c.rowsRead, "row")} read, ${int(removed)} removed, ${int(c.rows.length)} used.`
+      : `${c.file}: ${plural(c.rowsRead, "row")} read. ${removed ? `${int(removed)} (${pct(removed, c.rowsRead)}) cannot be used as they are.` : "All of them can be used."}`;
+    body.push(el("p", {}, lead));
+  }
+
+  const kinds = Object.entries(ISSUE_KINDS).filter(([k]) => c.counts[k]);
+  if (kinds.length) {
+    const summary = el("div", { class: "scroll" }, fillTable(el("table"), [{ t: "Check" }, { t: "Level" }, { t: "Found", n: 1 }, { t: "If you continue" }],
+      kinds.map(([k, d]) => [d.label, d.level === "error" ? "Error" : "Warning", int(c.counts[k]), d.action])));
+    const empty = c.byColumn.filter((b) => b.missing);
+    const first = c.issues.slice(0, 100);
+    const total = kinds.reduce((a, [k]) => a + c.counts[k], 0);
+    const detail = el("div", { class: "stack" }, summary,
+      empty.length ? el("p", { class: "small" }, `Missing values by column: ${empty.map((b) => `${b.column} ${int(b.missing)}`).join(", ")}.`) : null,
+      el("h3", {}, total > first.length ? `First ${first.length} of ${int(total)} problems` : "Problems by row"),
+      el("div", { class: "tall", tabindex: "0", role: "region", "aria-label": "Problems by row" }, fillTable(el("table"),
+        [{ t: "Row", n: 1 }, { t: "Column" }, { t: "Value in file", raw: 1 }, { t: "Problem" }, { t: "How to fix it" }],
+        first.map((i) => [int(i.row), i.column, i.value === "" ? "(empty)" : i.value, i.problem, i.fix]))),
+      el("p", { class: "small muted" }, "Row 1 is the header."));
+    body.push(done ? el("details", {}, el("summary", {}, "See what was found"), el("div", {}, detail)) : detail);
+  }
+  $("checkActions").replaceChildren(...actions);
+  $("checkBody").replaceChildren(...body);
+}
+
+function cancelFile() {
+  state.check = state.model = null;
+  $("check").hidden = $("dash").hidden = true;
+  $("start").hidden = false;
+  $("file").value = "";
+  $("pick").focus();
+}
+
+/* ---------- Dashboard ---------- */
+
+function options(select, first, list) {
+  select.replaceChildren(el("option", { value: "" }, first), ...list.map(([v, t]) => el("option", { value: v }, t)));
+}
+function regionOptions() {
+  const market = $("fMarket").value;
+  options($("fRegion"), "All regions", state.model.places.map((p, i) => [i, p.label, p.parent])
+    .filter((p) => !market || p[2] === market).sort((a, b) => a[1].localeCompare(b[1])));
+}
+
+function openDashboard() {
+  const m = state.model = buildModel(state.check.rows);
+  options($("fMode"), "All modes", MODES.map((n, i) => [i, n]).filter(([i]) => m.orders.some((o) => o.mode === i)));
+  options($("fMarket"), "All markets", [...new Set(m.places.map((p) => p.parent))].sort().map((n) => [n, n]));
+  regionOptions();
+  options($("fCategory"), "All categories", m.cats.map((c, i) => [i, c.label]).sort((a, b) => a[1].localeCompare(b[1])));
+  for (const id of ["fFrom", "fTo"]) { $(id).min = dayText(m.first); $(id).max = dayText(m.last); }
+  $("fFrom").value = dayText(m.first);
+  $("fTo").value = dayText(m.last);
+  $("start").hidden = true;
+  $("dash").hidden = false;
+  showCheck(true);
+  buildTracks();
+  setExtra(SCENARIOS.C.extra);
+  refresh();
+  $("dashTitle").focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function readFilter() {
+  const day = (id, other) => { const t = Date.parse(`${$(id).value}T00:00:00Z`); return Number.isNaN(t) ? other : t; };
+  return { mode: $("fMode").value, market: $("fMarket").value, region: $("fRegion").value, category: $("fCategory").value, from: day("fFrom", -Infinity), to: day("fTo", Infinity) };
+}
+function filterText() {
+  const parts = ["fMode", "fMarket", "fRegion", "fCategory"].filter((id) => $(id).value !== "").map((id) => $(id).selectedOptions[0].textContent);
+  return `${parts.length ? `${parts.join(", ")}; ` : ""}ordered ${$("fFrom").value || dayText(state.model.first)} to ${$("fTo").value || dayText(state.model.last)}`;
+}
+
+function refresh() {
+  const s = state.stats = analyze(state.model, readFilter());
+  $("dashNote").textContent = `${state.check.file}: ${filterText()}`;
+  $("none").hidden = s.shipped.orders > 0;
+  $("results").hidden = !s.shipped.orders;
+  if (!s.shipped.orders) return;
+  drawModes(); drawDays(); drawModeTable(); drawRank(); drawTracks(); drawSimulation();
+}
+
+function drawKpis(sim) {
+  const s = state.stats;
+  const t = s.shipped;
+  const cards = [
+    ["Total orders", int(s.totalOrders), `${int(t.orders)} shipped, ${int(s.canceled)} canceled`],
+    ["Late rate", pct(t.late, t.orders), `${int(t.late)} of ${int(t.orders)} shipped orders`],
+    ["Promised and actual days", `${avg(t.promised, t.orders)} / ${avg(t.actual, t.orders)}`, "Average per shipped order"],
+    ["Average delay", `${avg(t.actual - t.promised, t.orders)} days`, "Early orders count as negative"],
+    ["Orders no longer late", int(sim.removed), `Simulated: late rate ${pct(t.late, t.orders)} to ${pct(sim.late, t.orders)}`],
+  ];
+  $("kpis").replaceChildren(...cards.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", { class: "big" }, b), el("dd", { class: "small muted" }, c))));
+}
+
+/* Chart.js set-up. Value labels are drawn beside each bar so colour is never the only cue. */
+const valueLabels = {
+  id: "valueLabels",
+  afterDatasetsDraw(chart, _, opts) {
+    const { ctx } = chart;
+    ctx.save();
+    ctx.fillStyle = css("--ink");
+    ctx.font = `600 12px ${css("--body")}`;
+    const flat = chart.options.indexAxis === "y";
+    chart.data.datasets.forEach((d, i) => chart.getDatasetMeta(i).data.forEach((bar, j) => {
+      if (d.data[j] === null) return;
+      const p = bar.tooltipPosition();
+      const below = !flat && d.data[j] < 0;
+      ctx.textAlign = flat ? "left" : "center";
+      ctx.textBaseline = flat ? "middle" : below ? "top" : "bottom";
+      ctx.fillText(opts.format(d.data[j]), flat ? Math.max(bar.x, bar.base) + 6 : bar.x, flat ? p.y : bar.y + (below ? 4 : -4));
+    }));
+    ctx.restore();
+  },
+};
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function barChart(id, { labels, sets, format, max, flat, label, legend, xTitle }) {
+  if (!window.Chart) { $(id).replaceWith(el("p", { id, class: "muted" }, "Charts did not load. Connect to the internet and reload. The tables still work.")); return; }
+  if (!($(id) instanceof HTMLCanvasElement)) return;
+  state.charts[id]?.destroy();
+  Chart.defaults.font.family = css("--body");
+  $(id).setAttribute("aria-label", `${label}. ${labels.map((l, i) => `${l}: ${sets.map((d) => `${sets.length > 1 ? `${d.label} ` : ""}${format(d.data[i])}`).join(", ")}`).join("; ")}`);
+  const value = { beginAtZero: true, max, grid: { color: css("--line") }, border: { display: false }, ticks: { color: css("--muted"), maxTicksLimit: 6, callback: (v) => format(v, true) }, grace: max ? 0 : "12%" };
+  const names = { grid: { display: false }, border: { color: css("--muted") }, ticks: { color: css("--ink"), autoSkip: false }, title: { display: Boolean(xTitle), text: xTitle, color: css("--muted") } };
+  state.charts[id] = new Chart($(id), {
+    type: "bar",
+    data: { labels, datasets: sets.map((d) => ({ ...d, backgroundColor: css(d.color), borderRadius: 4, maxBarThickness: 46 })) },
+    plugins: [valueLabels],
+    options: {
+      indexAxis: flat ? "y" : "x", maintainAspectRatio: false, animation: false,
+      layout: { padding: flat ? { right: 56 } : { top: 20 } },
+      scales: flat ? { x: value, y: names } : { x: names, y: value },
+      plugins: {
+        legend: { display: Boolean(legend), align: "start", labels: { color: css("--ink"), boxWidth: 12, boxHeight: 12 } },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${format(c.raw)}` } },
+        valueLabels: { format },
+      },
+    },
+  });
+}
+
+const activeModes = () => MODES.map((n, i) => ({ n, i, m: state.stats.byMode[i] })).filter((x) => x.m.orders);
+
+function drawModes() {
+  const modes = activeModes().sort((a, b) => b.m.late / b.m.orders - a.m.late / a.m.orders);
+  barChart("cMode", {
+    label: "Late rate by shipping mode", labels: modes.map((x) => x.n), max: 100,
+    sets: [{ label: "Late rate", color: "--late", data: modes.map((x) => (100 * x.m.late) / x.m.orders) }],
+    format: (v, tick) => (tick ? `${v}%` : `${v.toFixed(2)}%`),
+  });
+  const n = state.stats.noon;
+  $("noon").textContent = n.before + n.from
+    ? `Same Day orders: ${pct(n.beforeLate, n.before)} late when placed before noon (${plural(n.before, "order")}), ${pct(n.fromLate, n.from)} from noon (${plural(n.from, "order")}).`
+    : "";
+}
+
+function drawDays() {
+  const modes = activeModes();
+  if (state.days === "average") {
+    $("daysNote").textContent = "Average days by shipping mode";
+    barChart("cDays", {
+      label: "Average promised and actual days by shipping mode", labels: modes.map((x) => x.n), legend: true,
+      sets: [
+        { label: "Promised", color: "--promise", data: modes.map((x) => x.m.promised / x.m.orders) },
+        { label: "Actual", color: "--blue", data: modes.map((x) => x.m.actual / x.m.orders) },
+      ],
+      format: (v, tick) => (tick ? String(v) : v.toFixed(2)),
+    });
+    return;
+  }
+  $("daysNote").textContent = "Share of shipped orders by number of days";
+  const total = state.stats.shipped.orders;
+  const promised = [];
+  const actual = [];
+  for (const { m } of modes) for (const c of m.cells.values()) {
+    promised[c.promised] = (promised[c.promised] || 0) + c.n;
+    actual[c.actual] = (actual[c.actual] || 0) + c.n;
+  }
+  const n = Math.max(promised.length, actual.length);
+  const share = (list) => Array.from({ length: n }, (_, i) => (100 * (list[i] || 0)) / total);
+  barChart("cDays", {
+    label: "Share of orders by promised and actual days", labels: Array.from({ length: n }, (_, i) => String(i)), legend: true, xTitle: "Days",
+    sets: [{ label: "Promised", color: "--promise", data: share(promised) }, { label: "Actual", color: "--blue", data: share(actual) }],
+    format: (v, tick) => (tick ? `${v}%` : v ? `${Math.round(v)}%` : ""),
+  });
+}
+
+function drawModeTable() {
+  fillTable($("modeTable"), [{ t: "Shipping mode" }, { t: "Shipped orders", n: 1 }, { t: "Late orders", n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }, { t: "Average delay", n: 1 }],
+    activeModes().map(({ n, m }) => [n, int(m.orders), int(m.late), pct(m.late, m.orders), avg(m.promised, m.orders), avg(m.actual, m.orders), avg(m.actual - m.promised, m.orders)]));
+}
+
+function ranking() {
+  const s = state.stats;
+  const region = state.group === "region";
+  const list = (region ? s.byPlace : s.byCat).map((g, i) => ({
+    name: (region ? state.model.places : state.model.cats)[i].label, ...g,
+    rate: g.orders ? (100 * g.late) / g.orders : 0, delay: g.orders ? (g.actual - g.promised) / g.orders : 0,
+  })).filter((g) => g.orders);
+  const big = list.filter((g) => g.orders >= MIN_GROUP);
+  const ranked = (state.rank === "late" ? list : big).sort((a, b) => b[state.rank] - a[state.rank] || b.delay - a.delay || a.name.localeCompare(b.name));
+  return { ranked, big, left: list.length - ranked.length };
+}
+
+function drawRank() {
+  const { ranked, big, left } = ranking();
+  const top = ranked.slice(0, 10);
+  const what = state.group === "region" ? "regions" : "categories";
+  const label = { late: "Late orders", rate: "Late rate", delay: "Average delay in days" }[state.rank];
+  const note = [];
+  if (big.length > 1) {
+    const rates = big.map((g) => g.rate);
+    note.push(`Late rates run from ${Math.min(...rates).toFixed(2)}% to ${Math.max(...rates).toFixed(2)}% across the ${big.length} ${what} with at least ${MIN_GROUP} orders.`);
+  }
+  if (state.rank === "late") note.push("More orders means more late orders, so compare the late rates too.");
+  note.push("Small groups can differ by chance.");
+  if (left) note.push(`${left} smaller ${left === 1 ? "group is" : "groups are"} left out of this ranking.`);
+  $("rankNote").textContent = note.join(" ");
+  if (top.length) {
+    barChart("cRank", {
+      label: `Top ${what} by ${label.toLowerCase()}`, labels: top.map((g) => g.name), flat: true,
+      sets: [{ label, color: "--late", data: top.map((g) => g[state.rank]) }],
+      format: { late: (v) => int(v), rate: (v, tick) => (tick ? `${v}%` : `${v.toFixed(2)}%`), delay: (v) => v.toFixed(2) }[state.rank],
+    });
+  }
+  $("cRank").parentElement.hidden = !top.length;
+  fillTable($("rankTable"), [{ t: state.group === "region" ? "Region" : "Category" }, { t: "Shipped", n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Avg delay", n: 1 }, { t: "Exposed sales", n: 1 }],
+    ranked.map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders), money(g.sales)]));
+}
+
+/* ---------- Promise simulation ---------- */
+
+let tracks = [];
+function buildTracks() {
+  tracks = MODES.map((name, i) => {
+    const t = {
+      i, promise: el("p", { class: "small muted" }), rate: el("p", { class: "rate" }), plot: el("div", { class: "plot", role: "img" }),
+      days: el("div", { class: "days", "aria-hidden": "true" }), text: el("span"), input: el("input", { type: "range", min: 0, max: 5, step: 1, "aria-label": `Days added to the ${name} promise` }),
+    };
+    t.input.addEventListener("input", () => { state.extra[i] = +t.input.value; drawTracks(); drawSimulation(); });
+    t.root = el("div", { class: "track" }, el("h3", {}, name), t.promise, t.rate, t.plot, t.days, el("label", {}, t.text, t.input));
+    return t;
+  });
+  $("tracks").replaceChildren(...tracks.map((t) => t.root));
+}
+function setExtra(extra) {
+  state.extra = [...extra];
+  tracks.forEach((t) => { t.input.value = extra[t.i]; });
+}
+
+function drawTracks() {
+  const s = state.stats;
+  const cells = s.byMode.flatMap((m) => [...m.cells.values()]);
+  const last = Math.max(6, ...cells.map((c) => Math.max(c.actual, c.promised)));
+  const sim = simulate(s, state.extra);
+  for (const t of tracks) {
+    const m = s.byMode[t.i];
+    const add = state.extra[t.i];
+    t.root.hidden = !m.orders;
+    if (!m.orders) continue;
+    const [p, ...others] = m.promises;
+    const one = !others.length;
+    t.promise.textContent = one ? (add ? `Promise ${p} to ${plural(p + add, "day")}` : `Promise ${plural(p, "day")}`) : `Promises vary${add ? `, plus ${plural(add, "day")}` : ""}`;
+    t.rate.textContent = add ? `${pct(m.late, m.orders)} to ${pct(sim.byMode[t.i], m.orders)} late` : `${pct(m.late, m.orders)} late`;
+    t.text.textContent = `Add ${plural(add, "day")}`;
+    t.input.setAttribute("aria-valuetext", `${plural(add, "day")} added, ${pct(sim.byMode[t.i], m.orders)} late`);
+    const by = Array.from({ length: last + 1 }, () => [0, 0]);
+    for (const c of m.cells.values()) by[c.actual][c.actual > c.promised + add ? 1 : 0] += c.n;
+    const top = Math.max(...by.map(([a, b]) => a + b));
+    t.plot.replaceChildren(...by.map(([ok, late], d) => el("div", { class: "day", title: `${plural(d, "day")}: ${plural(ok + late, "order")}, ${int(late)} late` },
+      late ? el("i", { class: "late", style: `height:${(100 * late) / top}%` }) : null, ok ? el("i", { style: `height:${(100 * ok) / top}%` }) : null)));
+    if (one) {
+      const at = Math.min((100 * (p + add + 1)) / (last + 1), 100);
+      t.line ||= el("div", { class: "line" }, el("span", {}, "Promise"));
+      t.line.style.left = `${at}%`;
+      t.plot.append(t.line);
+    }
+    t.plot.setAttribute("aria-label", `Orders by days taken. ${by.map(([a, b], d) => `${d}: ${a + b}`).join(", ")}`);
+    const step = last > 12 ? 5 : 1;
+    t.days.replaceChildren(...by.map((_, d) => el("span", {}, d % step ? "" : String(d))));
+  }
+}
+
+function drawSimulation() {
+  const s = state.stats;
+  const sim = simulate(s, state.extra);
+  const n = s.shipped.orders;
+  drawKpis(sim);
+  const meter = (title, late) => el("div", { class: "meter" },
+    el("div", {}, el("span", {}, title), el("span", { class: "num" }, `${pct(late, n)} late`)),
+    el("div", { class: "fill", "aria-hidden": "true" }, late < n ? el("i", { style: `flex:${n - late}` }) : null, late ? el("i", { style: `flex:${late};background:var(--late)` }) : null),
+    el("div", { class: "small muted" }, `${pct(n - late, n)} shipped within the promise`));
+  $("meters").replaceChildren(meter("Today's promises", s.shipped.late), meter("With these promises", sim.late));
+  $("facts").replaceChildren(...[
+    ["Orders no longer late", int(sim.removed)],
+    ["Late rate change", `${((100 * -sim.removed) / n + 0).toFixed(2)} points`],
+    ["Net sales no longer on late orders", money(sim.salesRemoved)],
+    ["Profit no longer on late orders", money(sim.profitRemoved)],
+  ].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]));
+  for (const b of $("scenarios").children) b.setAttribute("aria-pressed", String(b.dataset.extra === state.extra.join()));
+}
+
+/* ---------- Downloads ---------- */
+
+const stem = () => state.check.file.replace(/,.*$/, "").replace(/\.\w+$/, "").replace(/[^\w-]+/g, "_").slice(0, 60) || "orders";
+
+function saveReportCsv() {
+  const c = state.check;
+  const rows = [
+    ["section", "item", "row", "column", "value", "detail", "fix_or_action"],
+    ["summary", "file", "", "", c.file, "", ""], ["summary", "checked_at", "", "", c.checkedAt, "", ""],
+    ["summary", "status", "", "", STATUS_TEXT[c.status], c.blocking.join("; "), ""],
+    ["summary", "rows_read", "", "", c.rowsRead, "", ""], ["summary", "blank_rows_skipped", "", "", c.blankRows, "", ""],
+    ["summary", "rows_removed", "", "", c.blocking.length ? "" : c.rowsRemoved, "", ""], ["summary", "rows_valid", "", "", c.rows.length, "", ""],
+    ["summary", "extra_columns_ignored", "", "", c.headers.extra, "", ""],
+    ...c.headers.missing.map((m) => ["missing_column", m.name, "", m.name, "", m.near ? `Found "${m.near}"` : "", "Add or rename this column"]),
+    ...Object.entries(ISSUE_KINDS).map(([k, d]) => ["check", d.label, "", "", c.counts[k], d.level, d.action]),
+    ...c.byColumn.map((b) => ["column", b.column, "", b.column, "", `${b.missing} missing, ${b.invalid} invalid`, ""]),
+    ...c.issues.map((i) => ["issue", ISSUE_KINDS[i.kind].label, i.row, i.column, i.value, i.problem, i.fix]),
+  ];
+  const total = Object.values(c.counts).reduce((a, b) => a + b, 0);
+  if (total > c.issues.length) rows.push(["note", `Only ${c.issues.length} of ${total} issues are listed`, "", "", "", "", ""]);
+  download(`${stem()}_check_report.csv`, toCsv(rows), "text/csv;charset=utf-8");
+}
+
+function snapshotHtml() {
+  const c = state.check;
+  const s = state.stats;
+  const t = s.shipped;
+  const sim = simulate(s, state.extra);
+  const { ranked } = ranking();
+  const doc = document.implementation.createHTMLDocument("Late shipping summary");
+  const table = (heads, rows) => fillTable(el("table"), heads, rows);
+  const changes = MODES.map((n, i) => (state.extra[i] && s.byMode[i].orders ? `${n} +${plural(state.extra[i], "day")}` : "")).filter(Boolean).join(", ") || "no change";
+  doc.head.append(el("meta", { charset: "utf-8" }), el("style", {}, "body{font:15px/1.5 'Segoe UI',system-ui,sans-serif;color:#17232e;max-width:780px;margin:32px auto;padding:0 20px}h1{margin:0 0 4px}h2{margin:28px 0 8px;font-size:1.15rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #cfd8df}.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:#52616e}"));
+  doc.body.append(
+    el("h1", {}, `${pct(t.late, t.orders)} of ${int(t.orders)} orders shipped late`),
+    el("p", { class: "m" }, `${c.file}: ${filterText()}. Created ${dayText(Date.now())}.`),
+    el("h2", {}, "Key figures"),
+    table([{ t: "Measure" }, { t: "Value", n: 1 }], [
+      ["Total orders", int(s.totalOrders)], ["Shipped orders", int(t.orders)], ["Canceled orders, left out of rates", int(s.canceled)], ["Late orders", int(t.late)],
+      ["Average promised days", avg(t.promised, t.orders)], ["Average actual days", avg(t.actual, t.orders)], ["Average delay in days", avg(t.actual - t.promised, t.orders)],
+      ["Net sales on late orders", money(t.sales)], ["Profit on late orders", money(t.profit)]]),
+    el("h2", {}, "Shipping modes"),
+    table([{ t: "Mode" }, { t: "Shipped", n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }],
+      activeModes().map(({ n, m }) => [n, int(m.orders), pct(m.late, m.orders), avg(m.promised, m.orders), avg(m.actual, m.orders)])),
+    el("h2", {}, `Top ${state.group === "region" ? "regions" : "categories"} by ${{ late: "late orders", rate: "late rate", delay: "average delay" }[state.rank]}`),
+    table([{ t: "Name" }, { t: "Shipped", n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Average delay", n: 1 }],
+      ranked.slice(0, 5).map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders)])),
+    el("h2", {}, "Promise simulation"),
+    el("p", {}, `Longer promises (${changes}) would take the late rate from ${pct(t.late, t.orders)} to ${pct(sim.late, t.orders)}, so ${plural(sim.removed, "order")} would no longer count as late.`),
+    el("p", {}, "This is a simulation, not a promised improvement or a cost saving. No order ships sooner."),
+    el("h2", {}, "Data check"),
+    el("p", {}, `${plural(c.rowsRead, "row")} read, ${int(c.rowsRemoved)} removed, ${int(c.rows.length)} used. Late means shipped later than the promised days. Sales and profit on late orders are not proven lost revenue.`));
+  return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
+}
+
+/* ---------- Controls ---------- */
+
+const sample = () => JSON.parse($("sampleData").textContent);
+function toggleGroup(id, key, draw) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    state[key] = b.dataset.v;
+    for (const x of $(id).children) x.setAttribute("aria-pressed", String(x === b));
+    draw();
+  });
+}
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  if (state.stats?.shipped.orders && !$("dash").hidden) { drawModes(); drawDays(); drawRank(); }
+}
+
+fillTable($("schema"), [{ t: "Column header" }, { t: "Type" }, { t: "Rule" }], COLUMNS.map((c) => [c.source, c.type, c.rule]));
+$("scenarios").append(
+  el("button", { type: "button", "data-extra": "0,0,0,0", onclick: () => { setExtra([0, 0, 0, 0]); drawTracks(); drawSimulation(); } }, "Today"),
+  ...Object.entries(SCENARIOS).map(([k, v]) => el("button", { type: "button", "data-extra": v.extra.join(), onclick: () => { setExtra(v.extra); drawTracks(); drawSimulation(); } }, `${k}: ${v.text}`)));
+
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
+$("sample").addEventListener("click", () => load("Sample data", () => readCsv("Sample of 1,000 real orders", sourceCsv(sampleRows(sample())))));
+$("broken").addEventListener("click", () => load("Sample with errors", () => readCsv("Sample with errors", sourceCsv(brokenRows(sample())))));
+$("template").addEventListener("click", () => {
+  const rows = sampleRows(sample());
+  const pickRow = (status) => rows.find((r) => r[COL.status] === status);
+  download("orders_template.csv", sourceCsv(["Late delivery", "Advance shipping", CANCELED].map(pickRow)), "text/csv;charset=utf-8");
+});
+let depth = 0;
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("dragenter", () => { depth++; $("drop").classList.add("over"); });
+window.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; $("drop").classList.remove("over"); } });
+window.addEventListener("drop", (e) => { e.preventDefault(); depth = 0; $("drop").classList.remove("over"); loadFile(e.dataTransfer.files[0]); });
+
+for (const id of ["fMode", "fRegion", "fCategory", "fFrom", "fTo"]) $(id).addEventListener("change", refresh);
+$("fMarket").addEventListener("change", () => { regionOptions(); refresh(); });
+$("reset").addEventListener("click", () => {
+  for (const id of ["fMode", "fMarket", "fCategory"]) $(id).value = "";
+  regionOptions();
+  $("fFrom").value = dayText(state.model.first);
+  $("fTo").value = dayText(state.model.last);
+  refresh();
+});
+toggleGroup("daysView", "days", drawDays);
+toggleGroup("groupBy", "group", drawRank);
+toggleGroup("rankBy", "rank", drawRank);
+$("saveClean").addEventListener("click", () => download(`${stem()}_cleaned.csv`, cleanedCsv(state.check.rows), "text/csv;charset=utf-8"));
+$("saveReport").addEventListener("click", saveReportCsv);
+$("saveSnapshot").addEventListener("click", () => download(`${stem()}_summary.html`, snapshotHtml(), "text/html;charset=utf-8"));
+$("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+</body>
+</html>
