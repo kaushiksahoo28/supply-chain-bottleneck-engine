@@ -32,6 +32,40 @@ improvement.
 
 **More pages:** [where the late orders are](dashboard/where.png) · [what new promises would do](dashboard/fix.png)
 
+## Interactive Web Checker (Online — Live Demo)
+
+Live Demo: `<PASTE_VERCEL_URL_HERE>`
+
+![Tour of the web checker: load a file, check it, test new promises, then match the columns of another file](assets/web-demo.gif)
+
+*A 27-second tour. It uses the built-in sample of 1,000 orders and then a made-up electronics file, so
+its figures differ from the full results.*
+
+This one-page web app (`docs/index.html`) checks an order file and shows where orders ship late.
+It runs in your browser, so your file is never uploaded to a server. It has two modes:
+
+- **DataCo Mode:** for files with the 14 DataCo columns it needs. It checks every row and suggests
+  fixes, then shows the KPIs and scenarios A to D. On the full dataset, its figures match the
+  Python, SQL and Power BI pipeline.
+- **Dynamic / Auto-Map Mode:** for any other `.csv` or `.xlsx` order file, such as electronics, food or
+  apparel. It guesses what each column means and you confirm. The filters and charts then use your own
+  column names and values. The file needs actual shipping days, or an order date and a shipped date.
+
+**The dashboard**, with the built-in sample:
+
+![Interactive Supply Chain Dashboard](assets/web-dashboard.png)
+
+**Matching the columns** of a made-up electronics file:
+
+![Matching the columns of a made-up electronics file](assets/validation-check.png)
+
+To preview it locally, run this in the project folder and open http://localhost:8000. The page needs
+an internet connection to load its chart and file-reading libraries.
+
+```
+python -m http.server 8000 --directory docs
+```
+
 ## Key findings
 
 | Finding | Evidence |
@@ -98,7 +132,7 @@ flowchart TB
     M2["<b>2. MySQL 8 Star Schema</b><br/>sql/01_schema.sql<br/>src/03_load_mysql.py<br/>sql/02_bottleneck_views.sql: 9 views<br/>65,752 orders<br/>57.31% late rate, canceled orders excluded"]
     M3["<b>3. Risk Model & Simulation</b><br/>src/04_risk_model.py<br/>Mode + noon cutoff rule wins on validation data<br/>src/05_impact_simulation.py<br/>SLA scenarios A to D"]
     M4["<b>4. Charts & Exports</b><br/>src/06_generate_charts.py: 6 charts<br/>src/07_export_powerbi.py:<br/>PII-free summary and Power BI CSVs<br/>executive_memo.md<br/>Power BI dashboard, 3 pages"]
-    QA{{"<b>Automated Quality Gate</b><br/>pytest: 194 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
+    QA{{"<b>Automated Quality Gate</b><br/>pytest: 197 tests<br/>cleaning, MySQL, leakage and modeling,<br/>PII and exports, dashboard, docs"}}
 
     RAW --> M1
     M1 --> M2 & M3
@@ -116,6 +150,7 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 ## Repository structure
 
 ```
+├── assets/                       web checker GIF and screenshots
 ├── dashboard/
 │   ├── DeliveryBottleneck.pbip   Power BI project, with its two folders
 │   └── *.png                     page screenshots
@@ -126,6 +161,7 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 │   ├── KPI_SPEC.md
 │   ├── PROJECT_PLAN.md
 │   ├── cleaning_log.md
+│   ├── index.html                interactive web checker
 │   ├── milestone1_audit_summary.txt
 │   └── milestone3_modeling_summary.md
 ├── outputs/
@@ -156,9 +192,10 @@ Solid arrows show data flow. Dotted arrows show what the tests check.
 └── requirements.txt
 ```
 
-## Rebuild it from scratch
+## How to Run Offline (Full Python / SQL / Power BI Pipeline)
 
-You need Python 3.12, MySQL 8.0 and the dataset.
+You need Python 3.12, MySQL 8.0 and the dataset. Power BI Desktop is optional. In short: put the raw
+CSV in `data/raw/`, run the seven scripts in order, then open the dashboard and click **Refresh**.
 
 **1. Clone the repository and install the packages.** Run this in the project folder:
 
@@ -178,7 +215,7 @@ Create the folder `data/raw/` and put the file in it. The scripts handle its lat
 **3. Add your MySQL login.** Copy `.env.example` to `.env` and fill in the user and password.
 Keep `MYSQL_DATABASE=supply_chain`. The user needs permission to create that database.
 
-**4. Run the pipeline in order.**
+**4. Run the seven scripts in order**, from the project folder.
 
 ```
 python src/01_data_audit.py
@@ -204,6 +241,10 @@ Every script is safe to re-run. `03_load_mysql.py` replaces the rows in its own 
 an older version of this project, drop the `fact_order_items` table once before running it, because the table now
 has an `order_hour` column.
 
+**Optional: Single-Command Runner.** The repository has no runner script. If you prefer one command, you
+can wrap the seven scripts in your own `run_pipeline.py` that runs them in this order and stops at
+the first error.
+
 **5. Check the result.**
 
 ```
@@ -216,7 +257,7 @@ draws. Tests that need the data or the database are skipped if those are missing
 
 **6. Open the dashboard** (optional, Windows only). Open `dashboard/DeliveryBottleneck.pbip` in
 Power BI Desktop. Under Transform data > Edit parameters, set `ProjectFolder` to the full path of
-this folder, ending in a backslash. Then click Refresh. The project holds no data, so run step 4
+this folder, ending in a backslash. Then click **Refresh**. The project holds no data, so run step 4
 first.
 
 ## Tech stack

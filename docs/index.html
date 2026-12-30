@@ -11,191 +11,346 @@
 <style>
 :root {
   color-scheme: light;
-  --page: #e9eef2; --panel: #ffffff; --well: #f3f6f8; --line: #cfd8df; --ink: #17232e; --muted: #52616e;
-  --action: #1862b5; --on-action: #ffffff; --blue: #257de0; --late: #f47230; --promise: #a7b1ba;
-  --good: #1a7a3c; --warn: #8a5a00; --bad: #b3261e;
-  --good-bg: #e2f3e7; --warn-bg: #fbf0d6; --bad-bg: #fbe5e3;
-  --head: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --page: #f6f7f9; --panel: #ffffff; --well: #f3f5f8; --line: #e2e6eb; --line-2: #c9d0d8; --ink: #0f1822; --muted: #566270;
+  --action: #1d5fc4; --action-2: #174fa5; --on-action: #ffffff; --accent-bg: #e8f0fc; --accent-ink: #1a55b0;
+  --blue: #257de0; --late: #f47230; --promise: #a7b1ba; --glow: rgba(37, 125, 224, .16);
+  --good: #17693a; --warn: #855400; --bad: #ae2219;
+  --good-bg: #e4f5ea; --warn-bg: #fdf1d8; --bad-bg: #fdeae8; --late-bg: #fdeee5; --late-ink: #a03f0c;
+  --seg: #ffffff; --lift: 0 1px 2px rgba(15, 24, 34, .05); --lift-2: 0 1px 2px rgba(15, 24, 34, .05), 0 12px 32px -14px rgba(15, 24, 34, .18);
+  --sans: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --body: var(--sans);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #111a22; --panel: #1a2530; --well: #212e3a; --line: #364653; --ink: #e9eff4; --muted: #a3b1bd;
-  --action: #7db8f5; --on-action: #0f1a24; --blue: #338ced; --late: #e76624; --promise: #7c8a96;
-  --good: #7bd495; --warn: #f0c465; --bad: #ff9d94;
-  --good-bg: #1b3a28; --warn-bg: #3d321a; --bad-bg: #46231f;
+  --page: #0e1218; --panel: #161b23; --well: #1c222c; --line: #272f3b; --line-2: #3b4656; --ink: #eef2f6; --muted: #9ba7b5;
+  --action: #7ab2fb; --action-2: #9bc5fc; --on-action: #0c1724; --accent-bg: #18293f; --accent-ink: #92c1fc;
+  --blue: #338ced; --late: #e76624; --promise: #74818f; --glow: rgba(82, 156, 245, .24);
+  --good: #72d694; --warn: #f1c365; --bad: #ff9b92;
+  --good-bg: #16301f; --warn-bg: #342a13; --bad-bg: #3b1d1b; --late-bg: #3a2114; --late-ink: #ffab7d;
+  --seg: #303a48; --lift: none; --lift-2: 0 18px 40px -20px rgba(0, 0, 0, .7);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 var(--body); }
-main, .bar { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(1.9rem, 4.4vw, 3rem); max-width: 20ch; }
-h2 { font-size: 1.5rem; }
-h3 { font-size: 1.13rem; }
-p { margin: 0; max-width: 72ch; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+body, .nav, .panel, .card, .seg, select, input, button, .step { transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+main, .bar, footer { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3 { font-weight: 650; line-height: 1.2; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.06; letter-spacing: -.035em; max-width: 14ch; }
+h2 { font-size: 1.4rem; letter-spacing: -.022em; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; max-width: 78ch; text-wrap: pretty; }
 a { color: var(--action); }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .muted { color: var(--muted); }
 .small { font-size: .875rem; }
-.num { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.num, table, .big, .rate, dl.facts, .before, .after { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+h2:focus { outline: 0; }
 
-header { border-bottom: 1px solid var(--line); background: var(--panel); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
-.brand { font-family: var(--head); font-size: 1.05rem; font-weight: 600; }
-.bar nav { display: flex; align-items: center; gap: 16px; }
+.nav { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 14px; min-height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.015em; line-height: 1.2; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.bar nav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600; line-height: 1.45; white-space: nowrap; background: var(--well); color: var(--muted); border: 1px solid var(--line); }
+.pill.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.pill.error { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+.pill.warning { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.pill.good { background: var(--good-bg); color: var(--good); border-color: transparent; }
+.pill.accent { background: var(--accent-bg); color: var(--accent-ink); border-color: transparent; }
 
 button, .button {
-  font: 600 .95rem/1.2 var(--body); padding: 10px 16px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 7px 14px;
+  font: 600 .9rem/1.3 var(--sans); border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink);
+  cursor: pointer; text-decoration: none; text-align: center;
 }
-button:hover { border-color: var(--muted); }
+button:hover, .button:hover { background: var(--well); border-color: var(--muted); }
 button.main { background: var(--action); border-color: var(--action); color: var(--on-action); }
-button.main:hover { filter: brightness(1.08); }
-button.link { border: 0; background: none; padding: 4px 0; color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
-button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
-button:disabled { opacity: .5; cursor: not-allowed; }
+button.main:hover { background: var(--action-2); border-color: var(--action-2); }
+.button.ghost, button.ghost { border-color: transparent; background: none; color: var(--muted); padding: 7px 10px; }
+.button.ghost:hover, button.ghost:hover { background: var(--well); color: var(--ink); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.choices button { padding: 7px 12px; font-size: .875rem; }
+.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); border: 1px solid var(--line); }
+.seg button { min-height: 32px; padding: 4px 12px; font-size: .85rem; border-color: transparent; background: none; color: var(--muted); border-radius: 7px; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--seg); color: var(--ink); border-color: var(--line-2); box-shadow: var(--lift); }
 
-section { padding: 36px 0 0; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px; min-width: 0; }
+.steps { display: flex; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 22px 0 0; }
+.step { display: flex; align-items: center; gap: 9px; color: var(--muted); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.step b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-2); font-size: .8rem; font-variant-numeric: tabular-nums; background: var(--panel); }
+.step + .step::before { content: ""; width: clamp(16px, 5vw, 64px); height: 1px; background: var(--line-2); margin-right: 3px; }
+.step.done b { background: var(--good-bg); border-color: transparent; color: var(--good); }
+.step[aria-current] { color: var(--ink); }
+.step[aria-current] b { background: var(--action); border-color: var(--action); color: var(--on-action); box-shadow: 0 0 0 4px var(--glow); }
+
+section { padding: 28px 0 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift); padding: 24px; min-width: 0; }
 .stack > * + * { margin-top: 14px; }
-#checkBody { margin-top: 12px; }
+.wide { margin-top: 16px; }
 
-#start { padding-top: 48px; }
-.intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
-#drop { border: 2px dashed var(--muted); border-radius: 8px; background: var(--panel); padding: 34px 28px; }
-#drop.over { border-color: var(--blue); border-style: solid; background: var(--well); }
-#drop h2 { margin-bottom: 6px; }
-#drop .row { margin-top: 18px; }
-#message { margin-top: 16px; padding: 12px 14px; border-radius: 6px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
-#busy { margin-top: 16px; font-weight: 600; }
+#start { padding-top: 44px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 56px; align-items: center; }
+.intro .lead { font-size: 1.08rem; margin-top: 18px; }
+.points { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 10px; color: var(--muted); }
+.points li { display: flex; gap: 10px; align-items: flex-start; }
+.points svg { margin-top: 2px; color: var(--accent-ink); }
+#drop { background: var(--panel); border: 1px solid var(--line-2); border-radius: 16px; box-shadow: var(--lift-2); padding: 14px; transition: border-color .2s, box-shadow .2s, background-color .2s; }
+#drop:hover { border-color: var(--blue); box-shadow: 0 0 0 4px var(--glow), var(--lift-2); }
+#drop.over { border-color: var(--blue); box-shadow: 0 0 0 7px var(--glow), var(--lift-2); }
+.zone { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 34px 20px 30px; border: 1.5px dashed var(--line-2); border-radius: 10px; background: var(--well); transition: border-color .2s, background-color .2s; }
+#drop.over .zone { border-color: var(--blue); background: var(--accent-bg); }
+.zone > svg { width: 34px; height: 34px; color: var(--accent-ink); margin-bottom: 6px; stroke-width: 1.5; }
+.zone p { text-wrap: balance; }
+.zone h2 { font-size: 1.25rem; }
+.zone button { margin-top: 14px; min-height: 44px; padding: 10px 24px; font-size: 1rem; }
+.quick { padding: 16px 8px 6px; }
+.quick p { margin-bottom: 10px; }
+.quick .row { gap: 8px; }
+.quick button { font-size: .85rem; flex: 1 1 auto; }
+.quick .ghost { flex-basis: 100%; color: var(--accent-ink); }
+#message { margin: 12px 8px 4px; padding: 11px 14px; border-radius: 8px; background: var(--bad-bg); color: var(--bad); font-weight: 600; max-width: none; }
+#busy { margin: 12px 8px 4px; font-weight: 600; }
+#busy::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 9px; vertical-align: -2px; border: 2px solid var(--line-2); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
 
-details { margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
-.panel details { margin-top: 16px; background: none; }
-summary { cursor: pointer; padding: 14px 20px; font-weight: 600; }
-details > div { padding: 0 20px 18px; }
+details { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift); }
+#start details { margin-top: 44px; }
+.panel details { box-shadow: none; border-radius: 10px; }
+summary { cursor: pointer; padding: 13px 20px; font-weight: 600; font-size: .92rem; border-radius: 12px; }
+summary:hover { background: var(--well); }
+details[open] > summary { border-radius: 12px 12px 0 0; }
+details > div { padding: 4px 20px 18px; }
 
 .scroll { overflow-x: auto; }
-.tall { max-height: 420px; overflow: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-weight: 600; color: var(--muted); white-space: nowrap; }
-.tall th { position: sticky; top: 0; background: var(--panel); }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-td.raw { font-family: Consolas, Menlo, monospace; overflow-wrap: anywhere; max-width: 220px; }
+.tall { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .875rem; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-weight: 600; font-size: .82rem; color: var(--muted); white-space: nowrap; background: var(--well); }
+.tall th { position: sticky; top: 0; z-index: 1; }
+tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--well) 55%, transparent); }
+tbody tr:hover td { background: var(--accent-bg); }
+td.n, th.n { text-align: right; white-space: nowrap; }
+td.raw code { display: inline-block; width: max-content; max-width: 240px; }
+code { font: .82rem/1.5 var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--well); border: 1px solid var(--line); overflow-wrap: anywhere; }
 
-.badge { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; padding: 6px 14px; border-radius: 6px; }
-.badge::before { font-size: 1.05em; }
+#check .panel { border-left: 4px solid var(--tone, var(--line-2)); }
+#check .panel.pass { --tone: var(--good); } #check .panel.warnings { --tone: var(--warn); } #check .panel.failed { --tone: var(--bad); }
+#checkBody { margin-top: 10px; }
+#checkBody h3 { margin-top: 22px; }
+.badge { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; font-size: .875rem; padding: 4px 12px; border-radius: 99px; }
 .badge.pass { background: var(--good-bg); color: var(--good); } .badge.pass::before { content: "✓"; }
 .badge.warnings { background: var(--warn-bg); color: var(--warn); } .badge.warnings::before { content: "!"; }
 .badge.failed { background: var(--bad-bg); color: var(--bad); } .badge.failed::before { content: "✕"; }
-.split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; align-items: center; }
 .plainlist { margin: 8px 0 0; padding-left: 20px; }
 
+.maprow { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 24px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+#mapRows { margin-top: 14px; border-top: 1px solid var(--line); }
+.maprow label { font-size: .92rem; color: var(--ink); }
+.maprow select, .maprow input { margin-top: 0; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+#mapStatus.todo { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.two > [hidden] + .panel { grid-column: 1 / -1; }
+.filters button { justify-self: start; }
 .filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) auto; gap: 12px; align-items: end; }
-label { display: block; font-size: .875rem; font-weight: 600; }
-select, input[type="date"] {
-  width: 100%; margin-top: 4px; padding: 9px 10px; font: .95rem var(--body); color: var(--ink);
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
-}
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 18px; padding: 0; }
-.kpis > div { padding: 18px 20px; border-left: 1px solid var(--line); }
-.kpis > div:first-child { border-left: 0; }
-.kpis dt { font-size: .9rem; font-weight: 600; }
-.kpis dd { margin: 0; }
-.kpis .big { font: 600 clamp(1.6rem, 2.5vw, 2.15rem)/1.2 var(--head); font-variant-numeric: tabular-nums; margin: 4px 0; }
-.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
-.chart { position: relative; height: 290px; margin-top: 14px; }
-.chart.long { height: 380px; }
-.wide { margin-top: 18px; }
+.panel.tight { padding: 16px 18px; }
+label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); }
+select, input[type="date"], input[type="number"] { width: 100%; min-height: 38px; margin-top: 5px; padding: 7px 10px; font: 500 .9rem var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; }
+select:hover, input[type="date"]:hover { border-color: var(--muted); }
+
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift); padding: 18px; min-width: 0; display: flex; flex-direction: column; }
+.card:hover { border-color: var(--line-2); }
+.card dt { display: flex; align-items: center; gap: 10px; font-size: .87rem; font-weight: 600; color: var(--muted); line-height: 1.3; min-height: 38px; }
+.card dt span { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--well); color: var(--muted); }
+.card dd { margin: 0; }
+.card .big { font-size: clamp(1.6rem, 2.35vw, 2rem); font-weight: 650; line-height: 1.15; letter-spacing: -.03em; margin: 14px 0 6px; white-space: nowrap; }
+.card .big small { font-size: .55em; font-weight: 600; letter-spacing: -.01em; color: var(--muted); }
+.card .pill { margin-top: 10px; white-space: normal; border-radius: 7px; }
+.card.late dt span { background: var(--late-bg); color: var(--late-ink); }
+.card.sim { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
+.card.sim dt span { background: var(--accent-bg); color: var(--accent-ink); }
+.card > .foot { margin-top: auto; }
+
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.chart { position: relative; height: 290px; margin-top: 18px; }
+.chart.long { height: 400px; margin-top: 0; }
+.note { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--well); font-size: .875rem; max-width: none; }
+.note:empty { display: none; }
+#daysNote, #rankNote { margin-top: 4px; }
 
 /* The promise line: bars are orders by days taken, the line is what was promised. */
-.tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 22px; }
-.track .rate { font: 600 1.5rem/1.2 var(--head); font-variant-numeric: tabular-nums; margin-top: 2px; }
-.plot { position: relative; height: 150px; display: flex; align-items: flex-end; gap: 2px; margin-top: 26px; border-bottom: 1px solid var(--muted); }
+#lab { padding: 0; overflow: hidden; box-shadow: var(--lift-2); }
+#lab > div { padding: 24px; }
+#lab > div + div { border-top: 1px solid var(--line); }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 0; background: var(--well); }
+#lab > .compare { padding: 0; }
+.compare > div { padding: 22px 24px; min-width: 0; }
+.compare > div + div { border-left: 1px solid var(--line); }
+.compare .big { font-size: clamp(1.9rem, 3.4vw, 2.7rem); font-weight: 650; line-height: 1.1; letter-spacing: -.035em; margin: 6px 0 12px; }
+.compare .gain { background: var(--accent-bg); }
+.compare .gain .big { color: var(--accent-ink); }
+.fill { display: flex; gap: 2px; height: 10px; margin-bottom: 8px; }
+.fill i { display: block; background: var(--blue); border-radius: 4px; transition: flex-grow .25s ease-out; }
+.fill i.late { background: var(--late); }
+.tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.track { border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; transition: border-color .2s, background-color .2s; }
+.track.on { border-color: var(--blue); background: color-mix(in srgb, var(--accent-bg) 45%, transparent); }
+.track .rate { font-size: 1.15rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.3; margin-top: 4px; }
+.plot { position: relative; height: 132px; display: flex; align-items: flex-end; gap: 2px; margin-top: 30px; border-bottom: 1px solid var(--line-2); }
 .day { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; }
 .day i { display: block; background: var(--blue); }
 .day i.late { background: var(--late); }
 .day i:first-child { border-radius: 4px 4px 0 0; }
-.line { position: absolute; top: -8px; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink); transition: left .18s ease-out; }
-.line span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .75rem; font-weight: 600; white-space: nowrap; }
-.days { display: flex; gap: 2px; font-size: .8rem; color: var(--muted); }
+.line { position: absolute; top: -6px; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); transition: left .18s ease-out; }
+.line span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .72rem; font-weight: 600; line-height: 1.5; white-space: nowrap; padding: 0 6px; border-radius: 4px; background: var(--ink); color: var(--panel); }
+.days { display: flex; gap: 2px; font-size: .78rem; color: var(--muted); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .days span { flex: 1; text-align: center; }
-.track input { width: 100%; margin: 6px 0 0; accent-color: var(--action); height: 28px; }
-.track label { margin-top: 14px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .875rem; }
-.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
-.outcome { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 36px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.meter + .meter { margin-top: 16px; }
-.meter > div:first-child { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
-.meter .fill { display: flex; gap: 2px; height: 22px; margin-top: 6px; }
-.fill i { display: block; background: var(--blue); border-radius: 4px 0 0 4px; }
-.fill i + i { background: var(--late); border-radius: 0 4px 4px 0; }
-dl.facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
-dl.facts dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-footer { max-width: 1240px; margin: 48px auto 0; padding: 22px 24px 40px; border-top: 1px solid var(--line); }
+.track label { margin-top: 14px; color: var(--ink); }
+.track input { width: 100%; margin: 4px 0 0; accent-color: var(--action); height: 28px; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+dl.facts { margin: 12px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 5px 16px; font-size: .875rem; }
+dl.facts dd { margin: 0; text-align: right; font-weight: 650; }
+
+footer { margin-top: 48px; padding-top: 22px; padding-bottom: 40px; border-top: 1px solid var(--line); }
+footer p { max-width: 100ch; }
 footer p + p { margin-top: 8px; }
 
-@media (max-width: 1020px) {
+@media (max-width: 1080px) {
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpis > div { border-left: 0; border-top: 1px solid var(--line); }
-  .kpis > div:first-child { border-top: 0; grid-column: 1 / -1; }
+  .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .card { grid-column: span 2; }
+  .card:nth-child(n + 4) { grid-column: span 3; }
   .tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   main, .bar, footer { padding-left: 16px; padding-right: 16px; }
-  .intro, .two, .outcome { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .two { gap: 18px; }
+  .intro, .two { grid-template-columns: minmax(0, 1fr); }
+  .intro { gap: 30px; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panel { padding: 16px; }
+  .panel { padding: 18px; }
+  #lab { padding: 0; } #lab > div { padding: 18px; }
+  .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare > div { padding: 18px; }
+  .compare .gain { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  .bar .pill { display: none; }
+  .button.ghost .txt { display: none; }
 }
-@media (max-width: 480px) { .tracks, .kpis { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 560px) {
+  #start { padding-top: 28px; }
+  .step { font-size: .82rem; gap: 6px; } .steps { gap: 7px; }
+  .step + .step::before { width: 10px; margin-right: 0; }
+  .card, .card:nth-child(n + 4) { grid-column: span 3; padding: 14px; }
+  .card.sim:nth-child(n) { grid-column: 1 / -1; }
+  .card dt { gap: 8px; } .card .big { font-size: 1.5rem; }
+  .kpis { gap: 10px; }
+  .tracks { grid-template-columns: minmax(0, 1fr); }
+  .maprow { grid-template-columns: minmax(0, 1fr); }
+  .seg { display: flex; } .seg button { flex: 1 1 auto; }
+  th, td { padding: 9px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation-duration: 2s !important; } }
 </style>
 </head>
 <body>
-<header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h3M13 16h7"/><circle cx="16" cy="8" r="2.5"/><circle cx="10" cy="16" r="2.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 20h16"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18zM12 10v4M12 17v.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
+</svg>
+<header class="nav">
   <div class="bar">
-    <span class="brand">Supply Chain Bottleneck Engine</span>
-    <nav>
-      <a class="small" href="https://github.com/kaushiksahoo28/supply-chain-bottleneck-engine">Project on GitHub</a>
-      <button id="theme" class="choices small" type="button">Dark mode</button>
+    <span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17232e"/><path d="M7 24v-8h4v8zM14 24V10h4v14z" fill="#338ced"/><path d="M21 24V13h4v11z" fill="#e76624"/></svg>Supply Chain Bottleneck Engine</span>
+    <span class="pill live">Client-side · Zero upload</span>
+    <nav aria-label="Page">
+      <a class="button ghost" href="https://github.com/kaushiksahoo28/supply-chain-bottleneck-engine" aria-label="Project on GitHub"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span class="txt">GitHub</span></a>
+      <button id="theme" class="ghost" type="button"></button>
     </nav>
   </div>
 </header>
 <main>
+  <ol class="steps" id="steps" aria-label="Progress">
+    <li class="step"><b>1</b>Upload</li>
+    <li class="step"><b>2</b>Validate</li>
+    <li class="step"><b>3</b>Analyze &amp; Simulate</li>
+  </ol>
+
   <section id="start">
     <div class="intro">
-      <div class="stack">
+      <div>
         <h1>Find out why orders ship late</h1>
-        <p>Load an order file. This page checks every row, shows where orders miss their promised shipping days, and lets you test longer promises.</p>
-        <p class="muted">Your file stays in this browser. Nothing is uploaded, and columns not listed below are dropped as the file is read.</p>
+        <p class="lead">Load an order file. This page checks every row, shows where orders miss their promised shipping days, and lets you test longer promises.</p>
+        <ul class="points">
+          <li><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Your file stays in this browser. Nothing is uploaded.</li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Works with other order files too. You match the columns, and the rest are ignored.</li>
+        </ul>
       </div>
       <div id="drop">
-        <h2>Drop a CSV or Excel file here</h2>
-        <p class="muted">It needs 14 columns from the DataCo supply chain dataset. The full dataset file works as it is.</p>
-        <div class="row">
+        <div class="zone">
+          <svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>
+          <h2>Drop a CSV or Excel file here</h2>
+          <p class="muted small">DataCo files work as they are. For any other order file, you match its columns in the next step.</p>
           <button id="pick" class="main" type="button">Choose a file</button>
-          <button id="sample" type="button">Load sample data</button>
-          <button id="template" type="button">Download template</button>
         </div>
-        <button id="broken" class="link small" type="button">Load a sample with errors to see the checks</button>
-        <input id="file" type="file" accept=".csv,.xlsx" hidden aria-label="Order file">
         <p id="busy" role="status" hidden></p>
         <p id="message" role="alert" hidden></p>
+        <div class="quick">
+          <p class="small muted">No file? Try it with real orders, or start from the template.</p>
+          <div class="row">
+            <button id="sample" type="button"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Load sample data</button>
+            <button id="broken" type="button"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Load a sample with errors</button>
+            <button id="template" class="ghost" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download template</button>
+          </div>
+        </div>
+        <input id="file" type="file" accept=".csv,.xlsx" hidden aria-label="Order file">
       </div>
     </div>
     <details>
-      <summary>Required columns and formats</summary>
-      <div class="scroll"><table id="schema"></table></div>
+      <summary>Columns and formats for DataCo files</summary>
+      <div><div class="scroll"><table id="schema"></table></div></div>
     </details>
   </section>
 
-  <section id="check" hidden>
+  <section id="map" hidden>
     <div class="panel">
+      <h2 id="mapTitle" tabindex="-1">Match your columns</h2>
+      <p id="mapLead" style="margin-top:8px"></p>
+      <p id="mapNear" class="note"></p>
+      <div id="mapRows"></div>
+      <div class="maprow" id="orderRow">
+        <div><label for="dayFirst">Date order</label><p class="small muted" id="orderNote"></p></div>
+        <select id="dayFirst" aria-describedby="orderNote"><option value="month">Month first (12/31/2025)</option><option value="day">Day first (31/12/2025)</option></select><div></div>
+      </div>
+      <div class="maprow" id="targetRow">
+        <div><label for="target">Target days for every order</label><p class="small muted" id="targetNote">No promise column was chosen, so enter one target</p></div>
+        <input id="target" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="For example 5" aria-describedby="targetNote"><div></div>
+      </div>
+      <p id="mapStatus" class="note" role="status"></p>
+      <div class="row" style="margin-top:18px">
+        <button id="mapGo" class="main" type="button">Check the file</button>
+        <button id="mapCancel" type="button">Load another file</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="check" hidden>
+    <div class="panel" id="checkPanel">
       <div class="split">
         <div class="row"><h2 id="checkTitle" tabindex="-1">File check</h2><span id="badge" class="badge"></span></div>
         <div class="row" id="checkActions"></div>
@@ -208,17 +363,17 @@ footer p + p { margin-top: 8px; }
     <div class="split">
       <div><h2 id="dashTitle" tabindex="-1">Dashboard</h2><p id="dashNote" class="muted small"></p></div>
       <div class="row">
-        <button id="saveClean" type="button">Download cleaned CSV</button>
-        <button id="saveReport" type="button">Download check report</button>
-        <button id="saveSnapshot" type="button">Download summary</button>
+        <button id="saveClean" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Cleaned CSV</button>
+        <button id="saveReport" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Check report</button>
+        <button id="saveSnapshot" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Summary</button>
       </div>
     </div>
-    <div class="panel wide">
+    <div class="panel tight wide" id="filterPanel">
       <div class="filters">
-        <label>Shipping mode<select id="fMode"></select></label>
-        <label>Market<select id="fMarket"></select></label>
-        <label>Region<select id="fRegion"></select></label>
-        <label>Product category<select id="fCategory"></select></label>
+        <label><span>Shipping mode</span><select id="fMode"></select></label>
+        <label><span>Market</span><select id="fMarket"></select></label>
+        <label><span>Region</span><select id="fRegion"></select></label>
+        <label><span>Product category</span><select id="fCategory"></select></label>
         <label>Ordered from<input id="fFrom" type="date"></label>
         <label>Ordered to<input id="fTo" type="date"></label>
         <button id="reset" type="button">Reset filters</button>
@@ -226,18 +381,40 @@ footer p + p { margin-top: 8px; }
     </div>
     <p id="none" class="panel wide" role="status" hidden>No shipped orders match these filters. Widen the dates or reset the filters.</p>
     <div id="results">
-      <dl class="panel kpis" id="kpis"></dl>
+      <dl class="kpis" id="kpis"></dl>
+
+      <div class="panel wide" id="lab">
+        <div>
+          <div class="split">
+            <h3>Promise-reset simulation</h3>
+            <span class="pill">Simulated, not a promised improvement</span>
+          </div>
+          <p class="muted small" style="margin:4px 0 16px;max-width:none">Pick a scenario or move the sliders to promise more days, then compare the result with today.</p>
+          <div class="seg" id="scenarios" role="group" aria-label="Scenario"></div>
+        </div>
+        <div class="compare" id="meters"></div>
+        <div>
+          <div class="split">
+            <p class="muted small" id="trackText">Bars group orders by the days they took to ship. Orders to the right of the promise line are late.</p>
+            <div class="legend"><span id="keyOk" style="--c:var(--blue)">Shipped within the promise</span><span id="keyLate" style="--c:var(--late)">Shipped late</span></div>
+          </div>
+          <p class="note" id="modeNote"></p>
+          <div class="tracks" id="tracks"></div>
+          <p class="note">This is a simulation, not a promised improvement or a cost saving. No order ships sooner, and it does not model how customers react to a longer promise.</p>
+        </div>
+      </div>
+
       <div class="two">
-        <div class="panel">
-          <h3>Late rate by shipping mode</h3>
-          <p class="muted small">Share of shipped orders that took longer than promised</p>
+        <div class="panel" id="modePanel">
+          <h3 id="modeTitle">Late rate by shipping mode</h3>
+          <p class="muted small" id="modeShare" style="margin-top:4px">Share of shipped orders that took longer than promised</p>
           <div class="chart"><canvas id="cMode" role="img"></canvas></div>
-          <p id="noon" class="small"></p>
+          <p id="noon" class="note"></p>
         </div>
         <div class="panel">
           <div class="split">
-            <h3>Promised and actual shipping days</h3>
-            <div class="row choices" id="daysView">
+            <h3 id="daysTitle">Promised and actual shipping days</h3>
+            <div class="seg" id="daysView" role="group" aria-label="View">
               <button type="button" data-v="average" aria-pressed="true">Average</button>
               <button type="button" data-v="spread" aria-pressed="false">Spread</button>
             </div>
@@ -246,32 +423,18 @@ footer p + p { margin-top: 8px; }
           <div class="chart"><canvas id="cDays" role="img"></canvas></div>
         </div>
       </div>
-      <details><summary>Shipping mode figures</summary><div class="scroll"><table id="modeTable"></table></div></details>
+      <details id="modeDetails"><summary id="modeFigures">Shipping mode figures</summary><div><div class="scroll"><table id="modeTable"></table></div></div></details>
 
-      <div class="panel wide">
-        <h3>Test a longer promise</h3>
-        <p class="muted small">Each bar is a group of orders by the days they took to ship. Move a slider to move the promise line. Orders to the right of the line are late.</p>
-        <div class="split wide">
-          <div class="row choices" id="scenarios"></div>
-          <div class="legend"><span style="--c:var(--blue)">Shipped within the promise</span><span style="--c:var(--late)">Shipped late</span></div>
-        </div>
-        <div class="tracks" id="tracks"></div>
-        <div class="outcome">
-          <div id="meters"></div>
-          <div><dl class="facts" id="facts"></dl></div>
-        </div>
-        <p class="small wide">This is a simulation, not a promised improvement or a cost saving. No order ships sooner, and it does not model how customers react to a longer promise.</p>
-      </div>
-
-      <div class="panel wide">
+      <div class="panel wide" id="rankPanel">
         <div class="split">
           <h3>Where late orders build up</h3>
           <div class="row">
-            <span class="small muted">Show</span><div class="row choices" id="groupBy">
+            <div class="seg" id="groupBy" role="group" aria-label="Show">
               <button type="button" data-v="region" aria-pressed="true">Region</button>
               <button type="button" data-v="category" aria-pressed="false">Category</button>
             </div>
-            <span class="small muted">Rank by</span><div class="row choices" id="rankBy">
+            <span class="small muted">ranked by</span>
+            <div class="seg" id="rankBy" role="group" aria-label="Rank by">
               <button type="button" data-v="late" aria-pressed="true">Late orders</button>
               <button type="button" data-v="rate" aria-pressed="false">Late rate</button>
               <button type="button" data-v="delay" aria-pressed="false">Average delay</button>
@@ -288,8 +451,8 @@ footer p + p { margin-top: 8px; }
   </section>
 </main>
 <footer class="small muted">
-  <p>Late means shipped late: the days from order date to shipping date were more than the promised days. The data has no arrival dates. Canceled orders are left out of every rate, and each order counts once.</p>
-  <p>Data: DataCo Smart Supply Chain dataset by Constante, Silva and Pereira (Mendeley Data, CC BY 4.0). Its shipping times are unusually regular, so they may be simulated or simplified.</p>
+  <p id="footLate">Late means shipped late: the days from order date to shipping date were more than the promised days. The data has no arrival dates. Canceled orders are left out of every rate, and each order counts once.</p>
+  <p id="footDataco">Data: DataCo Smart Supply Chain dataset by Constante, Silva and Pereira (Mendeley Data, CC BY 4.0). Its shipping times are unusually regular, so they may be simulated or simplified.</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.7.2/papaparse.min.js" integrity="sha384-/HGnRi2Ej2h2bnS4VpWRnrB7uyzCvpJC32TbogOmorvnZYHNXz3bd73C42Msq7a2" crossorigin="anonymous"></script>
@@ -582,7 +745,7 @@ function analyze(model, filter) {
     if (late) { c.sales += it.sales; c.profit += it.profit; }
   }
   const total = group();
-  const byMode = MODES.map(() => ({ ...group(), cells: new Map(), promises: new Set() }));
+  const byMode = (model.modes || MODES).map(() => ({ ...group(), cells: new Map(), promises: new Set() }));
   const byPlace = model.places.map(group);
   const noon = { before: 0, beforeLate: 0, from: 0, fromLate: 0 };
   let canceled = 0;
@@ -595,11 +758,11 @@ function analyze(model, filter) {
       if (late) { g.late++; g.sales += o.sales; g.profit += o.profit; }
     }
     m.promises.add(o.promised);
-    const key = o.actual * 100 + o.promised;
+    const key = `${o.actual}|${o.promised}`;
     const cell = m.cells.get(key) || { actual: o.actual, promised: o.promised, n: 0, sales: 0, profit: 0 };
     cell.n++; cell.sales += o.sales; cell.profit += o.profit;
     m.cells.set(key, cell);
-    if (MODES[o.mode] === "Same Day") {
+    if (!model.modes && MODES[o.mode] === "Same Day") {
       const half = o.hour >= 12 ? "from" : "before";
       noon[half]++;
       if (late) noon[`${half}Late`]++;
@@ -686,7 +849,303 @@ function brokenRows(sample) {
   return rows;
 }
 
-if (typeof module !== "undefined") module.exports = { MODES, COLUMNS, COL, SCENARIOS, validate, buildModel, analyze, simulate, cleanedCsv, checkCell, checkHeaders, sampleRows, brokenRows, sourceCsv, toCsv, sourceDate };
+/* ---------- Any other order file ----------
+   Files without the DataCo columns: the user matches their own columns to these roles.
+   Late still means that the actual days are more than the promised days. */
+const MAX_CUSTOM_DAYS = 365;
+const PLANNED = /\b(expected|promis\w*|estimat\w*|sched\w*|planned|due|required|committed|target|sla|eta)\b/;
+const ROLES = [
+  { key: "orderDate", label: "Order date", hint: "When the order was placed", needs: "date", not: /ship|dispatch|deliver|arriv|receiv|expir|birth|manufact|mfg|updat|modif|pay/, notPlanned: true,
+    match: [/\border(ed)? ?(date|on|at|time)\b/, /\b(created|placed|purchased?|invoice|booking|booked|transaction|sales?) ?(date|on|at)\b/, /\bdate\b/] },
+  { key: "shipDate", label: "Shipped or delivered date", hint: "When it left, or when it arrived", needs: "date", notPlanned: true,
+    match: [/\bship(ping|ped|ment)? ?(date|on|at)\b/, /\bdispatch(ed)? ?(date|on|at)\b/, /\b(delivery|delivered|arrival|arrived|received) ?(date|on|at)\b/, /\b(ship|dispatch|deliver|fulfil)\w*\b.*\bdate\b/] },
+  { key: "actualDays", label: "Actual days", hint: "Days it really took. If empty, the two dates are used", needs: "number", notPlanned: true, not: /\b(date|cost|amount|price|weight|qty|quantity|hours?|hrs?|min|minutes?|sales|revenue|risk)\b/,
+    match: [/\breal\b/, /\bactual\b/, /\blead ?time\b/, /\btransit\b/, /\b(delivery|shipping|fulfil\w*) ?(days|time)\b/, /\bdays (to|for) (ship|deliver)\w*/] },
+  { key: "promised", label: "Promised days or due date", hint: "The number of days promised, or the date it was due", needs: "daysOrDate", not: /\b(cost|amount|price|qty|quantity|revenue|sales|status|hours?|hrs?|minutes?)\b/, match: [PLANNED] },
+  { key: "mode", label: "Shipping mode or carrier", hint: "Each one gets its own promise to test", needs: "text", not: /\b(pay\w*|customer|date|days|cost|status|fee|price)\b/,
+    match: [/\bship(ping|ment)? ?(mode|method|type|class|service)\b/, /\bcarrier\b/, /\bcourier\b/, /\bdelivery (mode|method|type|partner|service)\b/, /\btransport\w*\b/, /\blogistics\b/, /\b(service|mode|method)\b/] },
+  { key: "region", label: "Region or warehouse", hint: "Any place: market, city, store or zone", needs: "text", not: /\b(date|days|cost|status|time)\b/,
+    match: [/\bregion\b/, /\bmarket\b/, /\bwarehouse\b/, /\bzone\b/, /\bhub\b/, /\bcountry\b/, /\bstate\b/, /\bcity\b/, /\b(store|branch|location)\b/] },
+  { key: "category", label: "Category", hint: "Any product group", needs: "text", not: /\b(id|date|days|cost|status)\b/,
+    match: [/\bcategory\b/, /\bdepartment\b/, /\bproduct ?(type|line|group|family|class)\b/, /\b(drug|therapeutic|item) ?(class|type|group|area)\b/, /\bsegment\b/, /\bdivision\b/, /\bgroup\b/] },
+  { key: "orderId", label: "Order ID", hint: "Rows with the same ID count as one order", needs: "any", not: /\b(date|amount|total|status|item|line|customer)\b/,
+    match: [/\border ?(id|no|num|number|ref|reference|code)\b/, /^id$/, /^order$/, /\b(shipment|record|transaction) ?(id|no|number)\b/, /\binvoice\b/, /\btxn\b/] },
+  { key: "status", label: "Order status", hint: "Orders marked canceled are left out of the rates", needs: "text", not: /\bpay\w*\b/,
+    match: [/\border status\b/, /\b(delivery|shipping|shipment) status\b/, /\bstatus\b/] },
+  { key: "amount", label: "Amount", hint: "Added up over the rows, for example sales", needs: "number", not: /\b(days?|date|time|tax|discount|id)\b/,
+    match: [/\bsales\b/, /\brevenue\b/, /\bamount\b/, /\btotal\b/, /\bvalue\b/, /\bprofit\b/, /\bprice\b/, /\b(qty|quantity)\b/] },
+];
+const CUSTOM_KINDS = {
+  type: { label: "Date or days cannot be read", level: "error", action: "Row removed" },
+  missing: { label: "Missing date or days", level: "warning", action: "Row removed" },
+  range: { label: "Out of range", level: "warning", action: "Row removed" },
+  blank: { label: "Empty label or ID", level: "warning", action: "Kept, shown as Unspecified", keep: true },
+  amount: { label: "Amount missing or not a number", level: "warning", action: "Kept, amount counted as 0", keep: true },
+  split: { label: "Rows of one order ship differently", level: "warning", action: "Kept, counted as separate shipments", keep: true },
+};
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const TIME = "(?:[T, ]+(\\d{1,2}):(\\d{2})(?::\\d{2}(?:[.,]\\d+)?)?\\s*(am|pm)?\\s*(?:z|utc|gmt|[+-]\\d{2}:?\\d{2})?)?$";
+const YEAR_FIRST = new RegExp(`^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})${TIME}`, "i");
+const YEAR_LAST = new RegExp(`^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4}|\\d{2})${TIME}`, "i");
+const DAY_NAME = new RegExp(`^(?:[a-z]{3,9},? )?(\\d{1,2})[- ]([a-z]{3,9})[-, ]+(\\d{4}|\\d{2})${TIME}`, "i");
+const NAME_DAY = new RegExp(`^(?:[a-z]{3,9},? )?([a-z]{3,9})[- ](\\d{1,2}),?[- ](\\d{4}|\\d{2})${TIME}`, "i");
+
+const cellValue = (raw) => {
+  if (typeof raw === "number") return raw;
+  const v = tidy(raw == null ? "" : String(raw));
+  return EMPTY.has(v.toLowerCase()) ? "" : v;
+};
+
+/* A date in any common format, as written, with no time zone shift. Returns null if it is not a date. */
+function readDate(raw, dayFirst, date1904) {
+  if (typeof raw === "number") {
+    const r = checkDate(raw, date1904);
+    if (!r.problem) return r.value;
+    raw = String(raw);
+  }
+  let m = /^(\d{4})(\d{2})(\d{2})$/.exec(raw);
+  if (m) return utc(+m[1], +m[2], +m[3], 0, 0);
+  const at = (y, mo, d, h, mi, half) => {
+    let hour = +(h || 0);
+    if (half) {
+      if (hour < 1 || hour > 12) return null;
+      hour = (hour % 12) + (half.toLowerCase() === "pm" ? 12 : 0);
+    }
+    return mo ? utc(y.length === 2 ? (+y < 70 ? 2000 : 1900) + +y : +y, mo, +d, hour, +(mi || 0)) : null;
+  };
+  const month = (name) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
+  if ((m = YEAR_FIRST.exec(raw))) return at(m[1], +m[2], m[3], m[4], m[5], m[6]);
+  if ((m = YEAR_LAST.exec(raw))) return dayFirst ? at(m[3], +m[2], m[1], m[4], m[5], m[6]) : at(m[3], +m[1], m[2], m[4], m[5], m[6]);
+  if ((m = DAY_NAME.exec(raw))) return at(m[3], month(m[2]), m[1], m[4], m[5], m[6]);
+  if ((m = NAME_DAY.exec(raw))) return at(m[3], month(m[1]), m[2], m[4], m[5], m[6]);
+  return null;
+}
+
+/* 1299.98, 1,299.98, 1.299,98, $5, (5) or "3 days". Returns null if it is not a number. */
+function readNumber(raw, days) {
+  if (typeof raw === "number") return raw;
+  if (/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(raw)) return Number(raw);
+  const m = /^(\()?([-+]?)\s*(?:[a-z]{0,3}\.?\s?\p{Sc}|[a-z]{2,3}\.?)?\s*([-+]?)(\d[\d.,\s'’]*)(.*?)(\))?$/iu.exec(raw);
+  if (!m || Boolean(m[1]) !== Boolean(m[6])) return null;
+  const unit = m[5].trim();
+  if (days ? !/^(d|days?)?$/i.test(unit) : !/^(\p{Sc}|[a-z]{3})?$/iu.test(unit)) return null;
+  let digits = m[4].replace(/[\s'’]/g, "").replace(/[.,]$/, "");
+  const comma = digits.lastIndexOf(",");
+  const dot = digits.lastIndexOf(".");
+  if (comma >= 0 && dot >= 0) digits = comma > dot ? digits.replace(/\./g, "").replace(",", ".") : digits.replace(/,/g, "");
+  else if (comma >= 0) digits = digits.indexOf(",") === comma && !/,\d{3}$/.test(digits) ? digits.replace(",", ".") : digits.replace(/,/g, "");
+  else if (digits.indexOf(".") !== dot) digits = digits.replace(/\./g, "");
+  const v = Number(digits);
+  return Number.isFinite(v) ? (m[1] || m[2] === "-" || m[3] === "-" ? -v : v) : null;
+}
+
+/* What the first filled cells of a column look like. */
+function columnKind(table, i) {
+  let n = 0, number = 0, date = 0, serial = 0;
+  for (const cells of table.rows) {
+    const v = cellValue(cells[i]);
+    if (v === "") continue;
+    n++;
+    if (readNumber(v, true) !== null || readNumber(v, false) !== null) number++;
+    if (typeof v === "number") { if (v > 32874 && v < 73050) serial++; }
+    else if (readDate(v, false) !== null || readDate(v, true) !== null) date++;
+    if (n === 200) break;
+  }
+  const most = (k) => n > 0 && k / n >= 0.8;
+  return { filled: n > 0, date: most(date) || most(serial), number: most(number) && !most(date), serial: most(serial) };
+}
+
+/* Which way round 05/06/2025 is: "day", "month", "either" if nothing settles it, or "" if no such dates exist. */
+function dateOrder(table, columns) {
+  let day = 0, month = 0, any = 0;
+  for (const i of columns) for (const cells of table.rows) {
+    const m = typeof cells[i] === "string" && YEAR_LAST.exec(tidy(cells[i]));
+    if (!m) continue;
+    any++;
+    if (+m[1] > 12) day++;
+    if (+m[2] > 12) month++;
+  }
+  return !any ? "" : day === month ? "either" : day > month ? "day" : "month";
+}
+
+const headerWords = (h) => h.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_\-./]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
+/* A first guess from the header text, kept only if the values fit the role. -1 means not found. */
+function guessColumns(table) {
+  const words = table.headers.map((h) => headerWords(String(h ?? "")));
+  const kinds = words.map((_, i) => columnKind(table, i));
+  const used = new Set();
+  const map = {};
+  const fits = (role, i) => {
+    const k = kinds[i];
+    if (!k.filled || used.has(i) || role.not?.test(words[i]) || (role.notPlanned && PLANNED.test(words[i]))) return false;
+    return { any: true, text: !k.date, date: k.date, number: k.number, daysOrDate: k.number || k.date }[role.needs];
+  };
+  for (const role of ROLES) {
+    map[role.key] = -1;
+    for (const pattern of role.match) {
+      const i = words.findIndex((w, j) => pattern.test(w) && fits(role, j));
+      if (i < 0) continue;
+      map[role.key] = i;
+      used.add(i);
+      break;
+    }
+  }
+  return map;
+}
+
+/* What still has to be chosen before the file can be checked. */
+function setupProblem(table, { map, target }) {
+  if (map.actualDays < 0 && (map.orderDate < 0 || map.shipDate < 0)) return "Choose the actual days, or both the order date and the shipped date.";
+  if (map.promised < 0 && !(Number.isFinite(target) && target >= 0 && target <= MAX_CUSTOM_DAYS)) return "Choose the promised days, or enter one target for every order.";
+  if (map.promised >= 0 && map.orderDate < 0 && columnKind(table, map.promised).date) return "The promise column holds dates, so choose the order date too.";
+  return "";
+}
+
+/* setup: { map: {role: column number or -1}, dayFirst, target }. The result has the same shape as validate(). */
+function validateCustom(table, setup) {
+  const { map, dayFirst, target } = setup;
+  const title = (i) => tidy(String(table.headers[i] ?? "")) || `Column ${i + 1}`;
+  const used = ROLES.filter((r) => map[r.key] >= 0);
+  const result = {
+    file: table.name, checkedAt: new Date().toISOString(), blocking: [], kinds: CUSTOM_KINDS,
+    headers: { found: table.headers, missing: [], repeated: [], extra: table.headers.length - new Set(used.map((r) => map[r.key])).size },
+    rowsRead: table.rows.length + table.uneven.length, blankRows: table.blank,
+    counts: Object.fromEntries(Object.keys(CUSTOM_KINDS).map((k) => [k, 0])),
+    issues: [], byColumn: used.map((r) => ({ column: title(map[r.key]), missing: 0, invalid: 0 })),
+    rowsRemoved: 0, rows: [], status: "failed",
+    custom: { ...setup, names: Object.fromEntries(used.map((r) => [r.key, title(map[r.key])])) },
+  };
+  const slot = Object.fromEntries(used.map((r, i) => [r.key, result.byColumn[i]]));
+  const add = (kind, row, key, value, problem, fix) => {
+    result.counts[kind]++;
+    if (key) slot[key][kind === "missing" || kind === "blank" || (kind === "amount" && value === "") ? "missing" : "invalid"] += kind !== "split";
+    if (result.issues.length < ISSUE_LIMIT) result.issues.push({ kind, row, column: key ? title(map[key]) : "Whole row", value: String(value ?? ""), problem, fix });
+  };
+  for (const [row, cells] of table.uneven) add("type", row, "", `${cells} values`, `The header has ${table.headers.length} columns`, "Check for a missing or extra comma or quote");
+
+  const dueDates = map.promised >= 0 && columnKind(table, map.promised).date;
+  const DATE_FIX = `Use a date such as ${dayFirst ? "31/1/2025" : "1/31/2025"} or 2025-01-31`;
+  const first = new Map();
+  for (const cells of table.rows) {
+    const row = cells[cells.length - 1];
+    let ok = true;
+    const get = (key) => (map[key] < 0 ? "" : cellValue(cells[map[key]]));
+    const fail = (...args) => { ok = false; add(...args); return null; };
+    const date = (key) => {
+      const v = get(key);
+      if (v === "") return fail("missing", row, key, "", "No date", "Fill in this cell");
+      return readDate(v, dayFirst, table.date1904) ?? fail("type", row, key, v, "Not a date in this format", DATE_FIX);
+    };
+    const days = (key, v) => {
+      const n = readNumber(v, true);
+      return n === null ? fail("type", row, key, v, "Not a number of days", "Use a number such as 4") : inRange(key, v, n);
+    };
+    const inRange = (key, v, n) => {
+      if (n < 0) return fail("range", row, key, v, "Fewer than 0 days", key === "actualDays" ? "Use 0 or more" : "Check that this date is not before the order date");
+      if (n > MAX_CUSTOM_DAYS) return fail("range", row, key, v, `More than ${MAX_CUSTOM_DAYS} days`, "Check the value and its unit");
+      return n;
+    };
+    const between = (key, from, to) => inRange(key, get(key), Math.floor(to / DAY) - Math.floor(from / DAY));
+
+    const status = get("status");
+    const canceled = /cancel/i.test(String(status));
+    const ordered = map.orderDate < 0 ? null : date("orderDate");
+    let shipped = null;
+    let actual = 0;
+    let promised = 0;
+    if (!canceled) { // A canceled order is counted but never enters a rate, so it needs no days.
+      const taken = get("actualDays");
+      if (taken !== "") actual = days("actualDays", taken);
+      else if (map.shipDate >= 0 && map.orderDate >= 0) {
+        shipped = date("shipDate");
+        if (shipped !== null && ordered !== null) actual = between("shipDate", ordered, shipped);
+      } else actual = fail("missing", row, "actualDays", "", "No number of days", "Fill in this cell");
+      if (map.promised < 0) promised = target;
+      else {
+        const v = get("promised");
+        if (v === "") promised = fail("missing", row, "promised", "", "No promise", "Fill in this cell");
+        else if (!dueDates) promised = days("promised", v);
+        else {
+          const due = date("promised");
+          if (due !== null && ordered !== null) promised = between("promised", ordered, due);
+        }
+      }
+    }
+    if (!ok) continue;
+    if (shipped === null && map.shipDate >= 0 && get("shipDate") !== "") shipped = readDate(get("shipDate"), dayFirst, table.date1904);
+    const label = (key) => {
+      const v = String(get(key));
+      if (map[key] >= 0 && v === "") add("blank", row, key, "", "No value", "Fill in this cell");
+      return v || "Unspecified";
+    };
+    const out = { row, id: String(get("orderId")), ordered, shipped, actual, promised, mode: label("mode"), region: label("region"), category: label("category"), status: String(status), canceled, amount: 0 };
+    if (map.orderId >= 0 && !out.id) add("blank", row, "orderId", "", "No order ID", "Counted as an order of its own");
+    if (map.amount >= 0) {
+      const v = get("amount");
+      const n = v === "" ? null : readNumber(v, false);
+      if (n === null) add("amount", row, "amount", v, v === "" ? "No value" : "Not a number", "Use a plain number such as 314.64");
+      else out.amount = n;
+    }
+    out.key = out.id ? [out.id, ordered, actual, promised, out.mode, out.region, canceled].join("\u0000") : `\u0000${row}`;
+    if (out.id) {
+      const seen = first.get(out.id);
+      if (!seen) first.set(out.id, out);
+      else if (seen.key !== out.key) add("split", row, "orderId", out.id, `Row ${seen.row} of the same order has other dates, days or labels`, "Check whether the order was sent in parts");
+    }
+    result.rows.push(out);
+  }
+
+  const rank = (i) => (CUSTOM_KINDS[i.kind].level === "error" ? 0 : 1);
+  result.issues.sort((a, b) => rank(a) - rank(b) || a.row - b.row);
+  result.rowsRemoved = result.rowsRead - result.rows.length;
+  if (!result.rows.length) result.blocking.push("No row passed every check");
+  const total = Object.values(result.counts).reduce((a, b) => a + b, 0);
+  result.status = result.blocking.length || result.counts.type ? "failed" : total ? "warnings" : "pass";
+  return result;
+}
+
+/* Same shape as buildModel(), plus the list of modes found in the file, largest first. */
+function buildCustomModel(rows, map) {
+  const list = (key) => {
+    const n = new Map();
+    for (const r of rows) n.set(r[key], (n.get(r[key]) || 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1]).map(([name]) => (map[key] < 0 ? "All orders" : name));
+  };
+  const modes = list("mode");
+  const groups = (key) => list(key).map((name) => ({ parent: "", name, label: name }));
+  const places = groups("region");
+  const cats = groups("category");
+  const code = (names) => new Map(names.map((n, i) => [n, i]));
+  const modeAt = code(modes), placeAt = code(places.map((p) => p.name)), catAt = code(cats.map((c) => c.name));
+  const at = (index, key, r) => (map[key] < 0 ? 0 : index.get(r[key]));
+  const byKey = new Map();
+  let first = Infinity;
+  let last = -Infinity;
+  const items = rows.map((r) => {
+    let o = byKey.get(r.key);
+    if (!o) {
+      o = { ordered: r.ordered ?? NaN, hour: 0, mode: at(modeAt, "mode", r), actual: r.actual, promised: r.promised, delay: r.actual - r.promised, canceled: r.canceled, place: at(placeAt, "region", r), mark: 0, sales: 0, profit: 0 };
+      byKey.set(r.key, o);
+      if (r.ordered !== null) { first = Math.min(first, r.ordered); last = Math.max(last, r.ordered); }
+    }
+    return { order: o, cat: at(catAt, "category", r), sales: r.amount, profit: 0 };
+  });
+  return { orders: [...byKey.values()], items, places, cats, modes, first, last, stamp: 0 };
+}
+
+function customCsv(rows, map) {
+  const columns = [
+    ["orderId", "order_id", (r) => r.id], ["orderDate", "order_date", (r) => isoDate(r.ordered)], ["shipDate", "shipped_date", (r) => (r.shipped === null ? "" : isoDate(r.shipped))],
+    ["mode", "shipping_mode", (r) => r.mode], ["region", "region", (r) => r.region], ["category", "category", (r) => r.category], ["status", "status", (r) => r.status], ["amount", "amount", (r) => r.amount],
+  ].filter(([key]) => map[key] >= 0);
+  const days = (f) => (r) => (r.canceled ? "" : f(r));
+  columns.push(["", "actual_days", days((r) => r.actual)], ["", "promised_days", days((r) => r.promised)], ["", "delay_days", days((r) => r.actual - r.promised)],
+    ["", "is_late", days((r) => (r.actual > r.promised ? 1 : 0))], ["", "is_canceled", (r) => (r.canceled ? 1 : 0)]);
+  return toCsv([columns.map((c) => c[1]), ...rows.map((r) => columns.map((c) => c[2](r)))]);
+}
+
+if (typeof module !== "undefined") module.exports = { ROLES, readDate, readNumber, columnKind, dateOrder, guessColumns, setupProblem, validateCustom, buildCustomModel, customCsv, MODES, COLUMNS, COL, SCENARIOS, validate, buildModel, analyze, simulate, cleanedCsv, checkCell, checkHeaders, sampleRows, brokenRows, sourceCsv, toCsv, sourceDate };
 </script>
 <script>
 "use strict";
@@ -702,6 +1161,7 @@ const pct = (a, b) => (b ? `${((100 * a) / b).toFixed(2)}%` : "–");
 const avg = (a, b) => (b ? (a / b + 0).toFixed(2).replace("-0.00", "0.00") : "–");
 const money = (v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : int(Math.round(v)));
 const plural = (n, word) => `${int(n)} ${word}${n === 1 ? "" : "s"}`;
+const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const dayText = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 /* Builds elements with text only, so file contents can never run as HTML. */
@@ -729,6 +1189,23 @@ function download(name, text, type) {
   el("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+/* Icons come from the symbols at the top of the page. */
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(document.createElementNS("http://www.w3.org/2000/svg", "use"));
+  svg.firstChild.setAttribute("href", `#i-${name}`);
+  return svg;
+}
+function setStep(step) {
+  [...$("steps").children].forEach((li, i) => {
+    li.className = i + 1 < step ? "step done" : "step";
+    li.firstChild.textContent = i + 1 < step ? "✓" : i + 1;
+    if (i + 1 === step) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+  });
+}
 const paint = () => new Promise((r) => setTimeout(r, 30));
 
 /* ---------- Reading ---------- */
@@ -744,7 +1221,9 @@ function decode(buffer) {
 }
 
 function newTable(name, headers) {
-  return { name, headers, rows: [], uneven: [], blank: 0, date1904: false, index: checkHeaders(headers).index };
+  const head = checkHeaders(headers);
+  const custom = head.missing.length > 0; // Not a DataCo file, so keep every column until the user has matched them.
+  return { name, headers, rows: [], uneven: [], blank: 0, date1904: false, custom, index: custom ? headers.map((_, i) => i) : head.index };
 }
 function addRow(table, cells, row, strict) {
   if (cells.every((c) => c === "" || c === null)) { table.blank++; return; }
@@ -798,17 +1277,28 @@ async function readXlsx(name, buffer) {
 }
 
 async function load(name, read) {
-  $("message").hidden = true;
-  $("busy").hidden = false;
+  $("message").hidden = $("check").hidden = $("dash").hidden = $("map").hidden = true;
+  $("start").hidden = $("busy").hidden = false;
+  setStep(1);
   $("busy").textContent = `Reading ${name}…`;
   await paint();
   try {
     const table = await read();
+    state.table = null;
+    if (table.custom) {
+      $("busy").textContent = "Looking at the columns…";
+      await paint();
+      startMapping(table);
+      $("busy").hidden = true;
+      return;
+    }
     $("busy").textContent = `Checking ${plural(table.rows.length, "row")}…`;
     await paint();
     state.check = validate(table);
     state.model = null;
-    $("dash").hidden = true;
+    $("start").hidden = true;
+    setStep(2);
+    window.scrollTo(0, 0);
     showCheck(false);
     if (state.check.status === "pass") openDashboard();
     else $("checkTitle").focus();
@@ -836,24 +1326,187 @@ function loadFile(file) {
   });
 }
 
+/* ---------- Matching columns (files without the DataCo columns) ---------- */
+
+const CUSTOM_MODES = 8; // Most modes drawn at once. All of them still count.
+const NEAR_DATACO = 8; // This many matching columns means a DataCo file with a few headers changed.
+let setup = null;
+
+const headerName = (i) => clip(tidy(String(state.table.headers[i] ?? "")) || `Column ${i + 1}`, 60);
+const dateColumns = () => [setup.map.orderDate, setup.map.shipDate, setup.map.promised].filter((i) => i >= 0);
+
+function startMapping(table) {
+  if (!table.rows.length) throw new Error("This file has headers but no data rows.");
+  if (table.headers.filter((h) => String(h ?? "").trim()).length < 2) throw new Error("Only one column was found. Put the column headers in the first row and load the file again.");
+  state.table = table;
+  setup = { map: guessColumns(table), dayFirst: false, target: NaN };
+  const head = checkHeaders(table.headers);
+  if (COLUMNS.length - head.missing.length >= NEAR_DATACO) { // Mostly DataCo, so start from the columns that do match.
+    const same = { orderDate: "ordered", shipDate: "shipped", actualDays: "actual", promised: "promised", mode: "mode", region: "region", category: "category", orderId: "orderId", status: "status", amount: "sales" };
+    for (const [role, key] of Object.entries(same)) {
+      const near = head.missing.find((m) => m.name === COLUMNS[COL[key]].source)?.near;
+      const at = near ? head.found.indexOf(near) : head.index[COL[key]];
+      if (at >= 0) setup.map[role] = at;
+    }
+  }
+  setup.dayFirst = dateOrder(table, dateColumns()) === "day";
+  showMapping();
+}
+
+function showMapping() {
+  const table = state.table;
+  $("check").hidden = $("dash").hidden = $("start").hidden = true;
+  $("map").hidden = false;
+  setStep(2);
+  $("mapLead").textContent = `${table.name}: ${plural(table.rows.length, "row")}, ${plural(table.headers.length, "column")}. The 14 DataCo columns were not all found, so tell the page what each column means. The first choices are guesses from your headers.`;
+  const head = checkHeaders(table.headers);
+  const found = COLUMNS.length - head.missing.length;
+  $("mapNear").textContent = found >= NEAR_DATACO
+    ? `This looks like a DataCo file: ${found} of ${COLUMNS.length} columns match. To get the full DataCo check, fix these headers and load it again: ${head.missing.map((m) => (m.near ? `${m.name} (now "${m.near}")` : m.name)).join(", ")}.`
+    : "";
+  $("mapRows").replaceChildren(...ROLES.map((role) => {
+    const select = el("select", { id: `map-${role.key}`, "aria-describedby": `hint-${role.key}` }, el("option", { value: "-1" }, "Not in this file"),
+      ...table.headers.map((_, i) => el("option", { value: i }, headerName(i))));
+    select.value = setup.map[role.key];
+    select.addEventListener("change", () => {
+      setup.map[role.key] = +select.value;
+      if (role.needs === "date" || role.needs === "daysOrDate") {
+        const order = dateOrder(table, dateColumns());
+        if (order === "day" || order === "month") setup.dayFirst = order === "day";
+      }
+      drawMapping();
+    });
+    return el("div", { class: "maprow" },
+      el("div", {}, el("label", { for: `map-${role.key}` }, role.label), el("p", { id: `hint-${role.key}`, class: "small muted" }, role.hint)),
+      select, el("div", { class: "examples", id: `ex-${role.key}` }));
+  }));
+  $("target").value = Number.isFinite(setup.target) ? setup.target : "";
+  drawMapping();
+  window.scrollTo(0, 0);
+  $("mapTitle").focus({ preventScroll: true });
+}
+
+function drawMapping() {
+  const table = state.table;
+  const { map } = setup;
+  for (const role of ROLES) {
+    const seen = [];
+    if (map[role.key] >= 0) {
+      const kind = role.needs === "date" || role.needs === "daysOrDate" ? columnKind(table, map[role.key]) : null;
+      for (const cells of table.rows.slice(0, 500)) {
+        const v = cellValue(cells[map[role.key]]);
+        const at = v !== "" && kind && (role.needs === "date" || kind.date) ? readDate(v, setup.dayFirst, table.date1904) : null;
+        const text = typeof v === "number" && at !== null ? dayText(at) : clip(String(v), 28);
+        if (v === "" || seen.some((s) => s.text === text)) continue;
+        seen.push({ text, at: typeof v === "number" ? null : at });
+        if (seen.length === (at === null ? 3 : 2)) break;
+      }
+    }
+    $(`ex-${role.key}`).replaceChildren(...seen.flatMap((s, i) => [el("code", {}, s.text), i === 0 && s.at !== null ? el("span", { class: "small muted" }, `read as ${dayText(s.at)}`) : null]).filter(Boolean));
+  }
+  const order = dateOrder(table, dateColumns());
+  $("orderRow").hidden = !order;
+  $("dayFirst").value = setup.dayFirst ? "day" : "month";
+  $("orderNote").textContent = order === "either" ? "Both ways fit this file, so check this one." : "Set from the dates in the file.";
+  $("targetRow").hidden = map.promised >= 0;
+  const problem = setupProblem(table, setup);
+  $("mapStatus").textContent = problem || [
+    map.actualDays >= 0 ? `Actual days come from "${headerName(map.actualDays)}".` : `Actual days are counted from "${headerName(map.orderDate)}" to "${headerName(map.shipDate)}".`,
+    map.promised < 0 ? `Every order is compared with your target of ${plural(setup.target, "day")}.` : columnKind(table, map.promised).date ? `Promised days are counted from "${headerName(map.orderDate)}" to "${headerName(map.promised)}".` : `Promised days come from "${headerName(map.promised)}".`,
+    map.orderId < 0 ? "With no order ID, each row counts as one order." : "",
+  ].filter(Boolean).join(" ");
+  $("mapStatus").classList.toggle("todo", Boolean(problem));
+  $("mapGo").disabled = Boolean(problem);
+}
+
+async function runMapping() {
+  $("mapGo").disabled = true;
+  $("mapGo").textContent = "Checking…";
+  await paint();
+  try {
+    state.check = validateCustom(state.table, { ...setup, map: { ...setup.map } });
+    state.model = null;
+    $("map").hidden = true;
+    showCheck(false);
+    window.scrollTo(0, 0);
+    if (state.check.status === "pass") openDashboard();
+    else $("checkTitle").focus({ preventScroll: true });
+  } finally {
+    $("mapGo").disabled = false;
+    $("mapGo").textContent = "Check the file";
+  }
+}
+
+/* Every label that depends on the file. DataCo files get the fixed wording. */
+const DATACO_WORDS = {
+  mode: "Shipping mode", byMode: "by shipping mode", allModes: "All modes", regionFilter: "Region", allRegions: "All regions", categoryFilter: "Product category", allCategories: "All categories",
+  region: "Region", category: "Category", regions: "regions", categories: "categories", counted: "shipped", orders: "shipped orders", Orders: "Shipped orders", count: "Shipped",
+  amount: "Net sales", exposed: "Exposed sales", within: "Shipped within the promise", late: "Shipped late", modeShare: "Share of shipped orders that took longer than promised",
+  daysTitle: "Promised and actual shipping days", tracks: "Bars group orders by the days they took to ship. Orders to the right of the promise line are late.",
+};
+let words = DATACO_WORDS;
+function setWords() {
+  const n = state.check.custom?.names;
+  if (!n) words = DATACO_WORDS;
+  else {
+    const name = (key, other) => clip(n[key] || other, 40);
+    const by = (key) => `${name(key, "")} groups`;
+    words = {
+      mode: name("mode", "Orders"), byMode: n.mode ? `by ${name("mode")}` : "for all orders", allModes: `All ${name("mode", "")}`, regionFilter: name("region", ""), allRegions: `All ${name("region", "")}`,
+      categoryFilter: name("category", ""), allCategories: `All ${name("category", "")}`, region: name("region", "Region"), category: name("category", "Category"), regions: by("region"), categories: by("category"),
+      counted: "counted", orders: "orders", Orders: "Orders", count: "Orders", amount: name("amount", ""), exposed: `${name("amount", "")} on late orders`, within: "Within the promise", late: "Late",
+      modeShare: "Share of orders that took longer than promised", daysTitle: "Promised and actual days", tracks: "Bars group orders by the days they took. Orange orders took longer than promised.",
+    };
+  }
+  const show = (id, on) => { $(id).closest("label").hidden = !on; };
+  show("fMode", !n || n.mode); show("fMarket", !n); show("fRegion", !n || n.region); show("fCategory", !n || n.category); show("fFrom", !n || n.orderDate); show("fTo", !n || n.orderDate);
+  $("fMode").previousElementSibling.textContent = words.mode;
+  $("fRegion").previousElementSibling.textContent = words.regionFilter;
+  $("fCategory").previousElementSibling.textContent = words.categoryFilter;
+  $("filterPanel").hidden = Boolean(n) && !n.mode && !n.region && !n.category && !n.orderDate;
+  $("modeTitle").textContent = `Late rate ${words.byMode}`;
+  $("modeShare").textContent = words.modeShare;
+  $("daysTitle").textContent = words.daysTitle;
+  $("modeFigures").textContent = `${words.mode} figures`;
+  $("trackText").textContent = words.tracks;
+  $("keyOk").textContent = words.within;
+  $("keyLate").textContent = words.late;
+  $("modePanel").hidden = $("modeDetails").hidden = Boolean(n) && !n.mode;
+  $("rankPanel").hidden = Boolean(n) && !n.region && !n.category;
+  $("groupBy").children[0].textContent = words.region;
+  $("groupBy").children[1].textContent = words.category;
+  $("groupBy").children[0].hidden = Boolean(n) && !n.region;
+  $("groupBy").children[1].hidden = Boolean(n) && !n.category;
+  if (n && !n[state.group]) state.group = n.region ? "region" : "category";
+  for (const b of $("groupBy").children) b.setAttribute("aria-pressed", String(b.dataset.v === state.group));
+  $("footDataco").hidden = Boolean(n);
+  $("footLate").textContent = n
+    ? `Late means the actual days were more than the promised days. ${n.promised ? "" : `Every order was compared with the target you set, ${plural(state.check.custom.target, "day")}. `}${n.status ? "Orders marked canceled are left out of every rate. " : ""}${n.orderId ? "Rows with the same order ID count once, unless they shipped differently." : "Each row counts as one order."}`
+    : FOOT_LATE;
+}
+const FOOT_LATE = $("footLate").textContent;
+
 /* ---------- File check ---------- */
 
 const STATUS_TEXT = { pass: "Pass", warnings: "Pass with warnings", failed: "Failed" };
 
 function showCheck(done) {
   const c = state.check;
+  const KINDS = c.kinds || ISSUE_KINDS;
   $("check").hidden = false;
   const removed = c.rowsRemoved;
   const shown = done && c.status === "failed" ? "warnings" : c.status;
   $("badge").className = `badge ${shown}`;
   $("badge").textContent = STATUS_TEXT[shown];
+  $("checkPanel").className = `panel ${shown}`;
   const body = [];
   const actions = [];
   const report = el("button", { type: "button", onclick: saveReportCsv }, "Download check report");
-  const cancel = el("button", { type: "button", onclick: cancelFile }, done ? "Load another file" : "Cancel");
+  const cancel = el("button", { type: "button", onclick: cancelFile }, done || c.blocking.length ? "Load another file" : "Cancel");
+  const remap = c.custom ? el("button", { type: "button", onclick: showMapping }, "Change columns") : null;
 
   if (c.blocking.length) {
-    actions.push(report, cancel);
+    actions.push(...[remap, report, cancel].filter(Boolean));
     body.push(el("p", {}, `${c.file} cannot be used yet. ${c.blocking.join(". ")}.`));
     if (c.headers.missing.length) {
       body.push(el("div", { class: "two" },
@@ -862,24 +1515,26 @@ function showCheck(done) {
         el("div", {}, el("h3", {}, "Columns found in the file"), el("p", { class: "small muted", style: "overflow-wrap:anywhere;margin-top:8px" }, c.headers.found.filter(Boolean).join(", ") || "None"))));
     }
   } else if (c.status === "pass") {
-    actions.push(cancel);
+    actions.push(...[remap, cancel].filter(Boolean));
     body.push(el("p", {}, `${c.file}: ${plural(c.rowsRead, "row")} checked, no problems found.`));
   } else {
     if (!done) {
       const label = removed ? `Remove ${plural(removed, "row")} and continue` : "Continue";
       actions.push(el("button", { type: "button", class: "main", onclick: () => { openDashboard(); } }, label));
     }
-    actions.push(report, cancel);
+    actions.push(...[remap, report, cancel].filter(Boolean));
     const lead = done
       ? `${c.file}: ${plural(c.rowsRead, "row")} read, ${int(removed)} removed, ${int(c.rows.length)} used.`
       : `${c.file}: ${plural(c.rowsRead, "row")} read. ${removed ? `${int(removed)} (${pct(removed, c.rowsRead)}) cannot be used as they are.` : "All of them can be used."}`;
     body.push(el("p", {}, lead));
   }
 
-  const kinds = Object.entries(ISSUE_KINDS).filter(([k]) => c.counts[k]);
+  const level = (k) => (KINDS[k].level === "error" ? el("span", { class: "pill error" }, "Error") : el("span", { class: "pill warning" }, "Warning"));
+  const outcome = (k) => (k === "mismatch" || KINDS[k].keep ? el("span", { class: "pill good" }, "Row kept") : el("span", { class: "pill" }, done ? "Row removed" : "Will be removed"));
+  const kinds = Object.entries(KINDS).filter(([k]) => c.counts[k]);
   if (kinds.length) {
     const summary = el("div", { class: "scroll" }, fillTable(el("table"), [{ t: "Check" }, { t: "Level" }, { t: "Found", n: 1 }, { t: "If you continue" }],
-      kinds.map(([k, d]) => [d.label, d.level === "error" ? "Error" : "Warning", int(c.counts[k]), d.action])));
+      kinds.map(([k, d]) => [d.label, level(k), int(c.counts[k]), d.action])));
     const empty = c.byColumn.filter((b) => b.missing);
     const first = c.issues.slice(0, 100);
     const total = kinds.reduce((a, [k]) => a + c.counts[k], 0);
@@ -887,8 +1542,8 @@ function showCheck(done) {
       empty.length ? el("p", { class: "small" }, `Missing values by column: ${empty.map((b) => `${b.column} ${int(b.missing)}`).join(", ")}.`) : null,
       el("h3", {}, total > first.length ? `First ${first.length} of ${int(total)} problems` : "Problems by row"),
       el("div", { class: "tall", tabindex: "0", role: "region", "aria-label": "Problems by row" }, fillTable(el("table"),
-        [{ t: "Row", n: 1 }, { t: "Column" }, { t: "Value in file", raw: 1 }, { t: "Problem" }, { t: "How to fix it" }],
-        first.map((i) => [int(i.row), i.column, i.value === "" ? "(empty)" : i.value, i.problem, i.fix]))),
+        [{ t: "Row", n: 1 }, { t: "Column" }, { t: "Value in file", raw: 1 }, { t: "Level" }, { t: "Problem" }, { t: "How to fix it" }, { t: "If you continue" }],
+        first.map((i) => [int(i.row), i.column, el("code", {}, i.value === "" ? "(empty)" : i.value), level(i.kind), i.problem, i.fix, outcome(i.kind)]))),
       el("p", { class: "small muted" }, "Row 1 is the header."));
     body.push(done ? el("details", {}, el("summary", {}, "See what was found"), el("div", {}, detail)) : detail);
   }
@@ -897,9 +1552,10 @@ function showCheck(done) {
 }
 
 function cancelFile() {
-  state.check = state.model = null;
-  $("check").hidden = $("dash").hidden = true;
+  state.check = state.model = state.table = null;
+  $("check").hidden = $("dash").hidden = $("map").hidden = true;
   $("start").hidden = false;
+  setStep(1);
   $("file").value = "";
   $("pick").focus();
 }
@@ -911,28 +1567,37 @@ function options(select, first, list) {
 }
 function regionOptions() {
   const market = $("fMarket").value;
-  options($("fRegion"), "All regions", state.model.places.map((p, i) => [i, p.label, p.parent])
+  options($("fRegion"), words.allRegions, state.model.places.map((p, i) => [i, p.label, p.parent])
     .filter((p) => !market || p[2] === market).sort((a, b) => a[1].localeCompare(b[1])));
 }
 
 function openDashboard() {
-  const m = state.model = buildModel(state.check.rows);
-  options($("fMode"), "All modes", MODES.map((n, i) => [i, n]).filter(([i]) => m.orders.some((o) => o.mode === i)));
+  const custom = state.check.custom;
+  const m = state.model = custom ? buildCustomModel(state.check.rows, custom.map) : buildModel(state.check.rows);
+  setWords();
+  options($("fMode"), words.allModes, modeNames().map((n, i) => [i, n]).filter(([i]) => m.orders.some((o) => o.mode === i)).sort((a, b) => (custom ? a[1].localeCompare(b[1], "en", { numeric: true }) : 0)));
   options($("fMarket"), "All markets", [...new Set(m.places.map((p) => p.parent))].sort().map((n) => [n, n]));
   regionOptions();
-  options($("fCategory"), "All categories", m.cats.map((c, i) => [i, c.label]).sort((a, b) => a[1].localeCompare(b[1])));
-  for (const id of ["fFrom", "fTo"]) { $(id).min = dayText(m.first); $(id).max = dayText(m.last); }
-  $("fFrom").value = dayText(m.first);
-  $("fTo").value = dayText(m.last);
+  options($("fCategory"), words.allCategories, m.cats.map((c, i) => [i, c.label]).sort((a, b) => a[1].localeCompare(b[1])));
+  for (const id of ["fFrom", "fTo"]) { $(id).min = firstDay(); $(id).max = lastDay(); }
+  $("fFrom").value = firstDay();
+  $("fTo").value = lastDay();
   $("start").hidden = true;
   $("dash").hidden = false;
+  setStep(3);
   showCheck(true);
+  buildScenarios();
   buildTracks();
-  setExtra(SCENARIOS.C.extra);
+  setExtra(custom ? m.modes.map(() => 1) : SCENARIOS.C.extra);
   refresh();
   $("dashTitle").focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
+
+const modeNames = () => state.model?.modes || MODES;
+/* Empty when the file has no order date. */
+const firstDay = () => (Number.isFinite(state.model.first) ? dayText(state.model.first) : "");
+const lastDay = () => (Number.isFinite(state.model.last) ? dayText(state.model.last) : "");
 
 function readFilter() {
   const day = (id, other) => { const t = Date.parse(`${$(id).value}T00:00:00Z`); return Number.isNaN(t) ? other : t; };
@@ -940,6 +1605,7 @@ function readFilter() {
 }
 function filterText() {
   const parts = ["fMode", "fMarket", "fRegion", "fCategory"].filter((id) => $(id).value !== "").map((id) => $(id).selectedOptions[0].textContent);
+  if (!firstDay()) return parts.join(", ") || "all orders";
   return `${parts.length ? `${parts.join(", ")}; ` : ""}ordered ${$("fFrom").value || dayText(state.model.first)} to ${$("fTo").value || dayText(state.model.last)}`;
 }
 
@@ -955,14 +1621,20 @@ function refresh() {
 function drawKpis(sim) {
   const s = state.stats;
   const t = s.shipped;
+  const delay = t.actual - t.promised;
+  const pill = (tone, text) => el("span", { class: `pill ${tone}` }, text);
   const cards = [
-    ["Total orders", int(s.totalOrders), `${int(t.orders)} shipped, ${int(s.canceled)} canceled`],
-    ["Late rate", pct(t.late, t.orders), `${int(t.late)} of ${int(t.orders)} shipped orders`],
-    ["Promised and actual days", `${avg(t.promised, t.orders)} / ${avg(t.actual, t.orders)}`, "Average per shipped order"],
-    ["Average delay", `${avg(t.actual - t.promised, t.orders)} days`, "Early orders count as negative"],
-    ["Orders no longer late", int(sim.removed), `Simulated: late rate ${pct(t.late, t.orders)} to ${pct(sim.late, t.orders)}`],
+    ["box", "", "Total orders", int(s.totalOrders), "", `${int(t.orders)} ${words.counted}, ${int(s.canceled)} canceled`, pill("", state.check.custom && !state.check.custom.names.status ? "No status column matched" : "Canceled orders left out of rates")],
+    ["clock", "late", "Late rate", pct(t.late, t.orders), "", `${int(t.late)} of ${int(t.orders)} ${words.orders}`, pill("accent", `${pct(sim.late, t.orders)} with the simulated promises`)],
+    ["calendar", "", "Promised and actual days", `${avg(t.promised, t.orders)} / ${avg(t.actual, t.orders)}`, "", state.check.custom ? "Average per order" : "Average per shipped order", pill("", "Shown as promised / actual")],
+    ["gauge", "", "Average delay", avg(delay, t.orders), " days", "Actual minus promised days", pill("", "Early orders count as negative")],
+    ["sliders", "sim", "Orders no longer late", int(sim.removed), "", `Late rate ${pct(t.late, t.orders)} to ${pct(sim.late, t.orders)}`, pill("accent", "Simulated, no order ships sooner")],
   ];
-  $("kpis").replaceChildren(...cards.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", { class: "big" }, b), el("dd", { class: "small muted" }, c))));
+  $("kpis").replaceChildren(...cards.map(([sign, tone, name, value, unit, context, note]) => el("div", { class: `card ${tone}` },
+    el("dt", {}, el("span", {}, icon(sign)), name),
+    el("dd", { class: "big" }, value, unit ? el("small", {}, unit) : null),
+    el("dd", { class: "small muted" }, context),
+    el("dd", { class: "foot" }, note))));
 }
 
 /* Chart.js set-up. Value labels are drawn beside each bar so colour is never the only cue. */
@@ -993,31 +1665,46 @@ function barChart(id, { labels, sets, format, max, flat, label, legend, xTitle }
   state.charts[id]?.destroy();
   Chart.defaults.font.family = css("--body");
   $(id).setAttribute("aria-label", `${label}. ${labels.map((l, i) => `${l}: ${sets.map((d) => `${sets.length > 1 ? `${d.label} ` : ""}${format(d.data[i])}`).join(", ")}`).join("; ")}`);
-  const value = { beginAtZero: true, max, grid: { color: css("--line") }, border: { display: false }, ticks: { color: css("--muted"), maxTicksLimit: 6, callback: (v) => format(v, true) }, grace: max ? 0 : "12%" };
-  const names = { grid: { display: false }, border: { color: css("--muted") }, ticks: { color: css("--ink"), autoSkip: false }, title: { display: Boolean(xTitle), text: xTitle, color: css("--muted") } };
+  const value = { beginAtZero: true, max, grid: { color: css("--line"), drawTicks: false }, border: { display: false }, ticks: { color: css("--muted"), padding: 8, maxTicksLimit: 6, callback: (v) => format(v, true) }, grace: max ? 0 : "12%" };
+  const names = { grid: { display: false }, border: { color: css("--line-2") }, ticks: { color: css("--ink"), autoSkip: false }, title: { display: Boolean(xTitle), text: xTitle, color: css("--muted") } };
   state.charts[id] = new Chart($(id), {
     type: "bar",
-    data: { labels, datasets: sets.map((d) => ({ ...d, backgroundColor: css(d.color), borderRadius: 4, maxBarThickness: 46 })) },
+    data: { labels, datasets: sets.map((d) => ({ ...d, backgroundColor: css(d.color), borderRadius: 4, maxBarThickness: flat ? 20 : 44 })) },
     plugins: [valueLabels],
     options: {
-      indexAxis: flat ? "y" : "x", maintainAspectRatio: false, animation: false,
+      indexAxis: flat ? "y" : "x", maintainAspectRatio: false, animation: matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 260 },
       layout: { padding: flat ? { right: 56 } : { top: 20 } },
       scales: flat ? { x: value, y: names } : { x: names, y: value },
       plugins: {
-        legend: { display: Boolean(legend), align: "start", labels: { color: css("--ink"), boxWidth: 12, boxHeight: 12 } },
-        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${format(c.raw)}` } },
+        legend: { display: Boolean(legend), align: "start", labels: { color: css("--ink"), boxWidth: 11, boxHeight: 11, useBorderRadius: true, borderRadius: 3, padding: 14 } },
+        tooltip: { backgroundColor: css("--ink"), titleColor: css("--panel"), bodyColor: css("--panel"), padding: 10, cornerRadius: 8, displayColors: false, callbacks: { label: (c) => `${c.dataset.label}: ${format(c.raw)}` } },
         valueLabels: { format },
       },
     },
   });
 }
 
-const activeModes = () => MODES.map((n, i) => ({ n, i, m: state.stats.byMode[i] })).filter((x) => x.m.orders);
+const activeModes = () => modeNames().map((n, i) => ({ n, i, m: state.stats.byMode[i] })).filter((x) => x.m.orders);
+/* The modes to draw. Only a file with many modes is cut short, and a mode with added days always stays. */
+function shownModes() {
+  const all = activeModes();
+  if (!state.model.modes || all.length <= CUSTOM_MODES) return all;
+  const top = new Set([...all].sort((a, b) => b.m.orders - a.m.orders).slice(0, CUSTOM_MODES));
+  const most = Math.min(...state.extra); // Days given to every mode do not single one out.
+  return all.filter((x) => top.has(x) || state.extra[x.i] > most);
+}
+const chartName = (n) => (state.model.modes ? clip(n, 22) : n);
+/* Long ranges of days are drawn in equal steps, so there are never more than 31 bars. */
+function dayBins(last) {
+  const days = Math.ceil(last) + 1;
+  const width = Math.ceil(days / 31);
+  return { width, n: Math.ceil(days / width), at: (d) => Math.floor(Math.ceil(d) / width), name: (i) => (width === 1 ? String(i) : `${i * width}–${(i + 1) * width - 1}`) };
+}
 
 function drawModes() {
-  const modes = activeModes().sort((a, b) => b.m.late / b.m.orders - a.m.late / a.m.orders);
+  const modes = shownModes().sort((a, b) => b.m.late / b.m.orders - a.m.late / a.m.orders);
   barChart("cMode", {
-    label: "Late rate by shipping mode", labels: modes.map((x) => x.n), max: 100,
+    label: `Late rate ${words.byMode}`, labels: modes.map((x) => chartName(x.n)), max: 100,
     sets: [{ label: "Late rate", color: "--late", data: modes.map((x) => (100 * x.m.late) / x.m.orders) }],
     format: (v, tick) => (tick ? `${v}%` : `${v.toFixed(2)}%`),
   });
@@ -1028,11 +1715,11 @@ function drawModes() {
 }
 
 function drawDays() {
-  const modes = activeModes();
+  const modes = shownModes();
   if (state.days === "average") {
-    $("daysNote").textContent = "Average days by shipping mode";
+    $("daysNote").textContent = `Average days ${words.byMode}`;
     barChart("cDays", {
-      label: "Average promised and actual days by shipping mode", labels: modes.map((x) => x.n), legend: true,
+      label: `Average promised and actual days ${words.byMode}`, labels: modes.map((x) => chartName(x.n)), legend: true,
       sets: [
         { label: "Promised", color: "--promise", data: modes.map((x) => x.m.promised / x.m.orders) },
         { label: "Actual", color: "--blue", data: modes.map((x) => x.m.actual / x.m.orders) },
@@ -1041,25 +1728,27 @@ function drawDays() {
     });
     return;
   }
-  $("daysNote").textContent = "Share of shipped orders by number of days";
+  $("daysNote").textContent = `Share of ${words.orders} by number of days`;
   const total = state.stats.shipped.orders;
   const promised = [];
   const actual = [];
-  for (const { m } of modes) for (const c of m.cells.values()) {
-    promised[c.promised] = (promised[c.promised] || 0) + c.n;
-    actual[c.actual] = (actual[c.actual] || 0) + c.n;
+  const cells = activeModes().flatMap(({ m }) => [...m.cells.values()]);
+  const bins = dayBins(cells.reduce((a, c) => Math.max(a, c.actual, c.promised), 0));
+  for (const c of cells) {
+    promised[bins.at(c.promised)] = (promised[bins.at(c.promised)] || 0) + c.n;
+    actual[bins.at(c.actual)] = (actual[bins.at(c.actual)] || 0) + c.n;
   }
-  const n = Math.max(promised.length, actual.length);
+  const { n } = bins;
   const share = (list) => Array.from({ length: n }, (_, i) => (100 * (list[i] || 0)) / total);
   barChart("cDays", {
-    label: "Share of orders by promised and actual days", labels: Array.from({ length: n }, (_, i) => String(i)), legend: true, xTitle: "Days",
+    label: "Share of orders by promised and actual days", labels: Array.from({ length: n }, (_, i) => bins.name(i)), legend: true, xTitle: "Days",
     sets: [{ label: "Promised", color: "--promise", data: share(promised) }, { label: "Actual", color: "--blue", data: share(actual) }],
     format: (v, tick) => (tick ? `${v}%` : v ? `${Math.round(v)}%` : ""),
   });
 }
 
 function drawModeTable() {
-  fillTable($("modeTable"), [{ t: "Shipping mode" }, { t: "Shipped orders", n: 1 }, { t: "Late orders", n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }, { t: "Average delay", n: 1 }],
+  fillTable($("modeTable"), [{ t: words.mode }, { t: words.Orders, n: 1 }, { t: "Late orders", n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }, { t: "Average delay", n: 1 }],
     activeModes().map(({ n, m }) => [n, int(m.orders), int(m.late), pct(m.late, m.orders), avg(m.promised, m.orders), avg(m.actual, m.orders), avg(m.actual - m.promised, m.orders)]));
 }
 
@@ -1078,7 +1767,7 @@ function ranking() {
 function drawRank() {
   const { ranked, big, left } = ranking();
   const top = ranked.slice(0, 10);
-  const what = state.group === "region" ? "regions" : "categories";
+  const what = state.group === "region" ? words.regions : words.categories;
   const label = { late: "Late orders", rate: "Late rate", delay: "Average delay in days" }[state.rank];
   const note = [];
   if (big.length > 1) {
@@ -1091,27 +1780,40 @@ function drawRank() {
   $("rankNote").textContent = note.join(" ");
   if (top.length) {
     barChart("cRank", {
-      label: `Top ${what} by ${label.toLowerCase()}`, labels: top.map((g) => g.name), flat: true,
+      label: `Top ${what} by ${label.toLowerCase()}`, labels: top.map((g) => chartName(g.name)), flat: true,
       sets: [{ label, color: "--late", data: top.map((g) => g[state.rank]) }],
       format: { late: (v) => int(v), rate: (v, tick) => (tick ? `${v}%` : `${v.toFixed(2)}%`), delay: (v) => v.toFixed(2) }[state.rank],
     });
   }
   $("cRank").parentElement.hidden = !top.length;
-  fillTable($("rankTable"), [{ t: state.group === "region" ? "Region" : "Category" }, { t: "Shipped", n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Avg delay", n: 1 }, { t: "Exposed sales", n: 1 }],
-    ranked.map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders), money(g.sales)]));
+  const cut = state.model.modes ? 500 : ranked.length;
+  if (ranked.length > cut) $("rankNote").textContent += ` The table lists the first ${cut} of ${int(ranked.length)}.`;
+  const withAmount = words.amount ? 1 : 0; // The amount column is left out when no amount was matched.
+  fillTable($("rankTable"), [{ t: state.group === "region" ? words.region : words.category }, { t: words.count, n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Avg delay", n: 1 }, ...(withAmount ? [{ t: words.exposed, n: 1 }] : [])],
+    ranked.slice(0, cut).map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders), ...(withAmount ? [money(g.sales)] : [])]));
 }
 
 /* ---------- Promise simulation ---------- */
 
 let tracks = [];
+function buildScenarios() {
+  const button = (name, extra) => el("button", { type: "button", "data-extra": extra.join(), onclick: () => { setExtra(extra); drawTracks(); drawSimulation(); } }, name);
+  const modes = state.model?.modes;
+  $("scenarios").replaceChildren(...(modes
+    ? [0, 1, 2, 3].map((d) => button(d ? `Add ${plural(d, "day")}${modes.length > 1 ? " to all" : ""}` : "Today", modes.map(() => d)))
+    : [button("Today", [0, 0, 0, 0]), ...Object.entries(SCENARIOS).map(([k, v]) => button(`${k}: ${v.text}`, v.extra))]));
+}
+/* Sliders go to 5 days, or further when a file has longer delays. */
+const mostDays = () => (state.model.modes ? Math.min(30, Math.max(5, Math.ceil(state.model.orders.reduce((a, o) => (o.canceled ? a : Math.max(a, o.delay)), 0)))) : 5);
 function buildTracks() {
-  tracks = MODES.map((name, i) => {
+  const max = mostDays();
+  tracks = modeNames().map((name, i) => {
     const t = {
       i, promise: el("p", { class: "small muted" }), rate: el("p", { class: "rate" }), plot: el("div", { class: "plot", role: "img" }),
-      days: el("div", { class: "days", "aria-hidden": "true" }), text: el("span"), input: el("input", { type: "range", min: 0, max: 5, step: 1, "aria-label": `Days added to the ${name} promise` }),
+      days: el("div", { class: "days", "aria-hidden": "true" }), text: el("span"), input: el("input", { type: "range", min: 0, max, step: 1, "aria-label": `Days added to the ${name} promise` }),
     };
     t.input.addEventListener("input", () => { state.extra[i] = +t.input.value; drawTracks(); drawSimulation(); });
-    t.root = el("div", { class: "track" }, el("h3", {}, name), t.promise, t.rate, t.plot, t.days, el("label", {}, t.text, t.input));
+    t.root = el("div", { class: "track" }, el("h3", {}, chartName(name)), t.rate, t.promise, t.plot, t.days, el("label", {}, t.text, t.input));
     return t;
   });
   $("tracks").replaceChildren(...tracks.map((t) => t.root));
@@ -1123,34 +1825,38 @@ function setExtra(extra) {
 
 function drawTracks() {
   const s = state.stats;
-  const cells = s.byMode.flatMap((m) => [...m.cells.values()]);
-  const last = Math.max(6, ...cells.map((c) => Math.max(c.actual, c.promised)));
+  const last = s.byMode.reduce((a, m) => { for (const c of m.cells.values()) a = Math.max(a, c.actual, c.promised); return a; }, 6);
+  const bins = dayBins(last);
+  const shown = new Set(shownModes().map((x) => x.i));
+  const active = activeModes().length;
+  $("modeNote").textContent = shown.size < active ? `The charts show the ${shown.size} largest of ${int(active)} ${words.mode} groups. The others still count in every total.` : "";
   const sim = simulate(s, state.extra);
   for (const t of tracks) {
     const m = s.byMode[t.i];
     const add = state.extra[t.i];
-    t.root.hidden = !m.orders;
-    if (!m.orders) continue;
+    t.root.hidden = !shown.has(t.i);
+    t.root.classList.toggle("on", add > 0);
+    if (!shown.has(t.i)) continue;
     const [p, ...others] = m.promises;
     const one = !others.length;
     t.promise.textContent = one ? (add ? `Promise ${p} to ${plural(p + add, "day")}` : `Promise ${plural(p, "day")}`) : `Promises vary${add ? `, plus ${plural(add, "day")}` : ""}`;
     t.rate.textContent = add ? `${pct(m.late, m.orders)} to ${pct(sim.byMode[t.i], m.orders)} late` : `${pct(m.late, m.orders)} late`;
     t.text.textContent = `Add ${plural(add, "day")}`;
     t.input.setAttribute("aria-valuetext", `${plural(add, "day")} added, ${pct(sim.byMode[t.i], m.orders)} late`);
-    const by = Array.from({ length: last + 1 }, () => [0, 0]);
-    for (const c of m.cells.values()) by[c.actual][c.actual > c.promised + add ? 1 : 0] += c.n;
+    const by = Array.from({ length: bins.n }, () => [0, 0]);
+    for (const c of m.cells.values()) by[bins.at(c.actual)][c.actual > c.promised + add ? 1 : 0] += c.n;
     const top = Math.max(...by.map(([a, b]) => a + b));
-    t.plot.replaceChildren(...by.map(([ok, late], d) => el("div", { class: "day", title: `${plural(d, "day")}: ${plural(ok + late, "order")}, ${int(late)} late` },
+    t.plot.replaceChildren(...by.map(([ok, late], d) => el("div", { class: "day", title: `${bins.width === 1 ? plural(d, "day") : `${bins.name(d)} days`}: ${plural(ok + late, "order")}, ${int(late)} late` },
       late ? el("i", { class: "late", style: `height:${(100 * late) / top}%` }) : null, ok ? el("i", { style: `height:${(100 * ok) / top}%` }) : null)));
     if (one) {
-      const at = Math.min((100 * (p + add + 1)) / (last + 1), 100);
+      const at = Math.min((100 * (p + add + 1)) / (bins.n * bins.width), 100);
       t.line ||= el("div", { class: "line" }, el("span", {}, "Promise"));
       t.line.style.left = `${at}%`;
       t.plot.append(t.line);
     }
-    t.plot.setAttribute("aria-label", `Orders by days taken. ${by.map(([a, b], d) => `${d}: ${a + b}`).join(", ")}`);
-    const step = last > 12 ? 5 : 1;
-    t.days.replaceChildren(...by.map((_, d) => el("span", {}, d % step ? "" : String(d))));
+    t.plot.setAttribute("aria-label", `Orders by days taken. ${by.map(([a, b], d) => `${bins.name(d)}: ${a + b}`).join(", ")}`);
+    const step = bins.n > 13 ? 5 : 1;
+    t.days.replaceChildren(...by.map((_, d) => el("span", {}, d % step ? "" : String(d * bins.width))));
   }
 }
 
@@ -1159,17 +1865,17 @@ function drawSimulation() {
   const sim = simulate(s, state.extra);
   const n = s.shipped.orders;
   drawKpis(sim);
-  const meter = (title, late) => el("div", { class: "meter" },
-    el("div", {}, el("span", {}, title), el("span", { class: "num" }, `${pct(late, n)} late`)),
-    el("div", { class: "fill", "aria-hidden": "true" }, late < n ? el("i", { style: `flex:${n - late}` }) : null, late ? el("i", { style: `flex:${late};background:var(--late)` }) : null),
-    el("div", { class: "small muted" }, `${pct(n - late, n)} shipped within the promise`));
-  $("meters").replaceChildren(meter("Today's promises", s.shipped.late), meter("With these promises", sim.late));
-  $("facts").replaceChildren(...[
-    ["Orders no longer late", int(sim.removed)],
-    ["Late rate change", `${((100 * -sim.removed) / n + 0).toFixed(2)} points`],
-    ["Net sales no longer on late orders", money(sim.salesRemoved)],
-    ["Profit no longer on late orders", money(sim.profitRemoved)],
-  ].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]));
+  const side = (title, late) => el("div", {},
+    el("h3", {}, title), el("div", { class: "big" }, pct(late, n)),
+    el("div", { class: "fill", "aria-hidden": "true" }, late < n ? el("i", { style: `flex:${n - late}` }) : null, late ? el("i", { class: "late", style: `flex:${late}` }) : null),
+    el("div", { class: "small muted" }, `${int(late)} late, ${pct(n - late, n)} within the promise`));
+  $("meters").replaceChildren(side("Late rate today", s.shipped.late), side("With these promises", sim.late),
+    el("div", { class: "gain" }, el("h3", {}, "Orders no longer late"), el("div", { class: "big", style: "margin-bottom:0" }, int(sim.removed)),
+      el("dl", { class: "facts" }, ...[
+        ["Late rate change", `${((100 * -sim.removed) / n + 0).toFixed(2)} points`],
+        ...(words.amount ? [[`${words.amount} no longer on late orders`, money(sim.salesRemoved)]] : []),
+        ...(state.check.custom ? [] : [["Profit no longer on late orders", money(sim.profitRemoved)]]),
+      ].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)]))));
   for (const b of $("scenarios").children) b.setAttribute("aria-pressed", String(b.dataset.extra === state.extra.join()));
 }
 
@@ -1179,6 +1885,7 @@ const stem = () => state.check.file.replace(/,.*$/, "").replace(/\.\w+$/, "").re
 
 function saveReportCsv() {
   const c = state.check;
+  const KINDS = c.kinds || ISSUE_KINDS;
   const rows = [
     ["section", "item", "row", "column", "value", "detail", "fix_or_action"],
     ["summary", "file", "", "", c.file, "", ""], ["summary", "checked_at", "", "", c.checkedAt, "", ""],
@@ -1187,9 +1894,12 @@ function saveReportCsv() {
     ["summary", "rows_removed", "", "", c.blocking.length ? "" : c.rowsRemoved, "", ""], ["summary", "rows_valid", "", "", c.rows.length, "", ""],
     ["summary", "extra_columns_ignored", "", "", c.headers.extra, "", ""],
     ...c.headers.missing.map((m) => ["missing_column", m.name, "", m.name, "", m.near ? `Found "${m.near}"` : "", "Add or rename this column"]),
-    ...Object.entries(ISSUE_KINDS).map(([k, d]) => ["check", d.label, "", "", c.counts[k], d.level, d.action]),
+    ...(c.custom ? ROLES.map((r) => ["matched_column", r.label, "", c.custom.names[r.key] || "", c.custom.names[r.key] ? "" : "Not matched", "", ""]) : []),
+    ...(c.custom ? [["setting", "Date order", "", "", c.custom.dayFirst ? "Day first" : "Month first", "", ""]] : []),
+    ...(c.custom && !c.custom.names.promised ? [["setting", "Target days for every order", "", "", c.custom.target, "", ""]] : []),
+    ...Object.entries(KINDS).map(([k, d]) => ["check", d.label, "", "", c.counts[k], d.level, d.action]),
     ...c.byColumn.map((b) => ["column", b.column, "", b.column, "", `${b.missing} missing, ${b.invalid} invalid`, ""]),
-    ...c.issues.map((i) => ["issue", ISSUE_KINDS[i.kind].label, i.row, i.column, i.value, i.problem, i.fix]),
+    ...c.issues.map((i) => ["issue", KINDS[i.kind].label, i.row, i.column, i.value, i.problem, i.fix]),
   ];
   const total = Object.values(c.counts).reduce((a, b) => a + b, 0);
   if (total > c.issues.length) rows.push(["note", `Only ${c.issues.length} of ${total} issues are listed`, "", "", "", "", ""]);
@@ -1204,27 +1914,28 @@ function snapshotHtml() {
   const { ranked } = ranking();
   const doc = document.implementation.createHTMLDocument("Late shipping summary");
   const table = (heads, rows) => fillTable(el("table"), heads, rows);
-  const changes = MODES.map((n, i) => (state.extra[i] && s.byMode[i].orders ? `${n} +${plural(state.extra[i], "day")}` : "")).filter(Boolean).join(", ") || "no change";
+  const same = state.model.modes && state.extra[0] && state.extra.every((d) => d === state.extra[0]);
+  const changes = same ? `every order +${plural(state.extra[0], "day")}` : modeNames().map((n, i) => (state.extra[i] && s.byMode[i].orders ? `${n} +${plural(state.extra[i], "day")}` : "")).filter(Boolean).join(", ") || "no change";
   doc.head.append(el("meta", { charset: "utf-8" }), el("style", {}, "body{font:15px/1.5 'Segoe UI',system-ui,sans-serif;color:#17232e;max-width:780px;margin:32px auto;padding:0 20px}h1{margin:0 0 4px}h2{margin:28px 0 8px;font-size:1.15rem}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid #cfd8df}.n{text-align:right;font-variant-numeric:tabular-nums}.m{color:#52616e}"));
   doc.body.append(
-    el("h1", {}, `${pct(t.late, t.orders)} of ${int(t.orders)} orders shipped late`),
+    el("h1", {}, `${pct(t.late, t.orders)} of ${int(t.orders)} ${state.check.custom ? "orders were late" : "orders shipped late"}`),
     el("p", { class: "m" }, `${c.file}: ${filterText()}. Created ${dayText(Date.now())}.`),
     el("h2", {}, "Key figures"),
     table([{ t: "Measure" }, { t: "Value", n: 1 }], [
-      ["Total orders", int(s.totalOrders)], ["Shipped orders", int(t.orders)], ["Canceled orders, left out of rates", int(s.canceled)], ["Late orders", int(t.late)],
+      ["Total orders", int(s.totalOrders)], [state.check.custom ? "Orders in the rates" : "Shipped orders", int(t.orders)], ["Canceled orders, left out of rates", int(s.canceled)], ["Late orders", int(t.late)],
       ["Average promised days", avg(t.promised, t.orders)], ["Average actual days", avg(t.actual, t.orders)], ["Average delay in days", avg(t.actual - t.promised, t.orders)],
-      ["Net sales on late orders", money(t.sales)], ["Profit on late orders", money(t.profit)]]),
-    el("h2", {}, "Shipping modes"),
-    table([{ t: "Mode" }, { t: "Shipped", n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }],
+      ...(words.amount ? [[`${words.amount} on late orders`, money(t.sales)]] : []), ...(state.check.custom ? [] : [["Profit on late orders", money(t.profit)]])]),
+    el("h2", {}, state.check.custom ? words.mode : "Shipping modes"),
+    table([{ t: state.check.custom ? words.mode : "Mode" }, { t: words.count, n: 1 }, { t: "Late rate", n: 1 }, { t: "Promised days", n: 1 }, { t: "Actual days", n: 1 }],
       activeModes().map(({ n, m }) => [n, int(m.orders), pct(m.late, m.orders), avg(m.promised, m.orders), avg(m.actual, m.orders)])),
-    el("h2", {}, `Top ${state.group === "region" ? "regions" : "categories"} by ${{ late: "late orders", rate: "late rate", delay: "average delay" }[state.rank]}`),
-    table([{ t: "Name" }, { t: "Shipped", n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Average delay", n: 1 }],
-      ranked.slice(0, 5).map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders)])),
+    ...($("rankPanel").hidden ? [] : [el("h2", {}, `Top ${state.group === "region" ? words.regions : words.categories} by ${{ late: "late orders", rate: "late rate", delay: "average delay" }[state.rank]}`),
+    table([{ t: "Name" }, { t: words.count, n: 1 }, { t: "Late", n: 1 }, { t: "Late rate", n: 1 }, { t: "Average delay", n: 1 }],
+      ranked.slice(0, 5).map((g) => [g.name, int(g.orders), int(g.late), pct(g.late, g.orders), avg(g.actual - g.promised, g.orders)]))]),
     el("h2", {}, "Promise simulation"),
     el("p", {}, `Longer promises (${changes}) would take the late rate from ${pct(t.late, t.orders)} to ${pct(sim.late, t.orders)}, so ${plural(sim.removed, "order")} would no longer count as late.`),
     el("p", {}, "This is a simulation, not a promised improvement or a cost saving. No order ships sooner."),
     el("h2", {}, "Data check"),
-    el("p", {}, `${plural(c.rowsRead, "row")} read, ${int(c.rowsRemoved)} removed, ${int(c.rows.length)} used. Late means shipped later than the promised days. Sales and profit on late orders are not proven lost revenue.`));
+    el("p", {}, `${plural(c.rowsRead, "row")} read, ${int(c.rowsRemoved)} removed, ${int(c.rows.length)} used. ${state.check.custom ? `${$("footLate").textContent}${words.amount ? ` ${words.amount} on late orders is not proven lost revenue.` : ""}` : "Late means shipped later than the promised days. Sales and profit on late orders are not proven lost revenue."}`));
   return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
 }
 
@@ -1242,14 +1953,13 @@ function toggleGroup(id, key, draw) {
 }
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  $("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  $("theme").replaceChildren(icon(theme === "dark" ? "sun" : "moon"), el("span", { class: "txt" }, theme === "dark" ? "Light" : "Dark"));
+  $("theme").setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   if (state.stats?.shipped.orders && !$("dash").hidden) { drawModes(); drawDays(); drawRank(); }
 }
 
 fillTable($("schema"), [{ t: "Column header" }, { t: "Type" }, { t: "Rule" }], COLUMNS.map((c) => [c.source, c.type, c.rule]));
-$("scenarios").append(
-  el("button", { type: "button", "data-extra": "0,0,0,0", onclick: () => { setExtra([0, 0, 0, 0]); drawTracks(); drawSimulation(); } }, "Today"),
-  ...Object.entries(SCENARIOS).map(([k, v]) => el("button", { type: "button", "data-extra": v.extra.join(), onclick: () => { setExtra(v.extra); drawTracks(); drawSimulation(); } }, `${k}: ${v.text}`)));
+buildScenarios();
 
 $("pick").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
@@ -1271,17 +1981,22 @@ $("fMarket").addEventListener("change", () => { regionOptions(); refresh(); });
 $("reset").addEventListener("click", () => {
   for (const id of ["fMode", "fMarket", "fCategory"]) $(id).value = "";
   regionOptions();
-  $("fFrom").value = dayText(state.model.first);
-  $("fTo").value = dayText(state.model.last);
+  $("fFrom").value = firstDay();
+  $("fTo").value = lastDay();
   refresh();
 });
 toggleGroup("daysView", "days", drawDays);
 toggleGroup("groupBy", "group", drawRank);
 toggleGroup("rankBy", "rank", drawRank);
-$("saveClean").addEventListener("click", () => download(`${stem()}_cleaned.csv`, cleanedCsv(state.check.rows), "text/csv;charset=utf-8"));
+$("saveClean").addEventListener("click", () => download(`${stem()}_cleaned.csv`, state.check.custom ? customCsv(state.check.rows, state.check.custom.map) : cleanedCsv(state.check.rows), "text/csv;charset=utf-8"));
 $("saveReport").addEventListener("click", saveReportCsv);
 $("saveSnapshot").addEventListener("click", () => download(`${stem()}_summary.html`, snapshotHtml(), "text/html;charset=utf-8"));
+$("dayFirst").addEventListener("change", (e) => { setup.dayFirst = e.target.value === "day"; drawMapping(); });
+$("target").addEventListener("input", (e) => { setup.target = e.target.value === "" ? NaN : Number(e.target.value); drawMapping(); });
+$("mapGo").addEventListener("click", runMapping);
+$("mapCancel").addEventListener("click", cancelFile);
 $("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+setStep(1);
 setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 </script>
 </body>
